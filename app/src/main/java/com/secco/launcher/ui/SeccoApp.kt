@@ -30,6 +30,8 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.secco.launcher.core.settings.SeccoSettings
+import com.secco.launcher.core.settings.ThemePreset
 import com.secco.launcher.ui.components.AuroraBackground
 import com.secco.launcher.ui.components.SeccoSidebar
 import com.secco.launcher.ui.navigation.SeccoDestination
@@ -43,7 +45,11 @@ import kotlinx.coroutines.launch
  * - Dar ekran: hamburger menülü çekmece
  */
 @Composable
-fun SeccoApp() {
+fun SeccoApp(
+    settings: SeccoSettings,
+    onThemeChange: (ThemePreset) -> Unit,
+    onAccentChange: (Int?) -> Unit
+) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route ?: SeccoDestination.Home.route
@@ -80,6 +86,9 @@ fun SeccoApp() {
                     )
                     SeccoNavHost(
                         navController = navController,
+                        settings = settings,
+                        onThemeChange = onThemeChange,
+                        onAccentChange = onAccentChange,
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxHeight()
@@ -111,6 +120,9 @@ fun SeccoApp() {
                         )
                         SeccoNavHost(
                             navController = navController,
+                            settings = settings,
+                            onThemeChange = onThemeChange,
+                            onAccentChange = onAccentChange,
                             modifier = Modifier
                                 .weight(1f)
                                 .fillMaxWidth()
