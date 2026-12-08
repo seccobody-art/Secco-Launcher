@@ -21,6 +21,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
@@ -37,9 +38,12 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
+import com.secco.launcher.core.settings.AppLanguage
+import com.secco.launcher.core.settings.GlassIntensity
 import com.secco.launcher.core.settings.SeccoSettings
 import com.secco.launcher.core.settings.ThemePreset
 import com.secco.launcher.ui.components.GlassPanel
+import com.secco.launcher.ui.theme.LocalSeccoStrings
 import com.secco.launcher.ui.theme.SeccoAccent
 import com.secco.launcher.ui.theme.SeccoOnSurfaceMuted
 import com.secco.launcher.ui.theme.paletteFor
@@ -59,14 +63,16 @@ private val accentChoices = listOf(
 
 /**
  * Gerçek Ayarlar ekranı (Faz 2).
- * Şu an: tema seçimi, vurgu rengi, özel renk.
- * Adım 2'de: cam bulanıklığı (haze) ve dil seçimi eklenecek.
+ * Bölümler: temalar, vurgu rengi + özel renk, cam bulanıklığı, dil.
+ * Bütün değişiklikler anında uygulanır ve DataStore'da saklanır.
  */
 @Composable
 fun SettingsScreen(
     settings: SeccoSettings,
     onThemeChange: (ThemePreset) -> Unit,
     onAccentChange: (Int?) -> Unit,
+    onGlassChange: (GlassIntensity) -> Unit,
+    onLanguageChange: (AppLanguage) -> Unit,
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -79,19 +85,9 @@ fun SettingsScreen(
         Spacer(Modifier.height(12.dp))
         AccentSection(settings = settings, onAccentChange = onAccentChange)
         Spacer(Modifier.height(12.dp))
-        GlassPanel(modifier = Modifier.fillMaxWidth()) {
-            Text(
-                text = "Sırada ne var?",
-                style = MaterialTheme.typography.titleMedium
-            )
-            Spacer(Modifier.height(4.dp))
-            Text(
-                text = "Cam bulanıklığı (haze) ve Türkçe/İngilizce dil seçimi bir sonraki " +
-                    "adımda eklenecek. Şu anki ayarlar telefon kapansa bile korunur.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = SeccoOnSurfaceMuted
-            )
-        }
+        GlassSection(settings = settings, onGlassChange = onGlassChange)
+        Spacer(Modifier.height(12.dp))
+        LanguageSection(settings = settings, onLanguageChange = onLanguageChange)
     }
 }
 
@@ -101,11 +97,13 @@ private fun ThemeSection(
     settings: SeccoSettings,
     onThemeChange: (ThemePreset) -> Unit
 ) {
+    val strings = LocalSeccoStrings.current
+
     GlassPanel(modifier = Modifier.fillMaxWidth(), strong = true) {
-        Text(text = "Görünüm", style = MaterialTheme.typography.titleLarge)
+        Text(text = strings.appearance, style = MaterialTheme.typography.titleLarge)
         Spacer(Modifier.height(4.dp))
         Text(
-            text = "Dokuz hazır tema. Seçtiğin an bütün arayüz değişir.",
+            text = strings.appearanceSubtitle,
             style = MaterialTheme.typography.bodyMedium,
             color = SeccoOnSurfaceMuted
         )
@@ -118,6 +116,7 @@ private fun ThemeSection(
             ThemePreset.entries.forEach { preset ->
                 ThemeCard(
                     preset = preset,
+                    label = preset.displayName(settings.language),
                     selected = preset == settings.theme,
                     onClick = { onThemeChange(preset) }
                 )
@@ -129,6 +128,7 @@ private fun ThemeSection(
 @Composable
 private fun ThemeCard(
     preset: ThemePreset,
+    label: String,
     selected: Boolean,
     onClick: () -> Unit
 ) {
@@ -177,7 +177,7 @@ private fun ThemeCard(
         }
         Spacer(Modifier.height(6.dp))
         Text(
-            text = preset.displayName,
+            text = label,
             style = MaterialTheme.typography.labelSmall,
             maxLines = 1
         )
@@ -190,13 +190,14 @@ private fun AccentSection(
     settings: SeccoSettings,
     onAccentChange: (Int?) -> Unit
 ) {
+    val strings = LocalSeccoStrings.current
     val themePalette = remember(settings.theme) { paletteFor(settings.theme, null) }
 
     GlassPanel(modifier = Modifier.fillMaxWidth()) {
-        Text(text = "Vurgu Rengi", style = MaterialTheme.typography.titleLarge)
+        Text(text = strings.accentColor, style = MaterialTheme.typography.titleLarge)
         Spacer(Modifier.height(4.dp))
         Text(
-            text = "Temanın ana rengini değiştirir. Butonlar, seçili menü ve simgeler bu rengi kullanır.",
+            text = strings.accentSubtitle,
             style = MaterialTheme.typography.bodyMedium,
             color = SeccoOnSurfaceMuted
         )
@@ -255,6 +256,7 @@ private fun CustomAccentEditor(
     themeAccent: Color,
     onApply: (Int?) -> Unit
 ) {
+    val strings = LocalSeccoStrings.current
     val seed = remember(currentArgb, themeAccent) {
         currentArgb?.let { Color(it) } ?: themeAccent
     }
@@ -276,9 +278,9 @@ private fun CustomAccentEditor(
         )
         Spacer(Modifier.width(12.dp))
         Column {
-            Text(text = "Özel renk", style = MaterialTheme.typography.titleMedium)
+            Text(text = strings.customColor, style = MaterialTheme.typography.titleMedium)
             Text(
-                text = hexOf(preview) + "  •  canlı önizleme",
+                text = hexOf(preview) + "  •  " + strings.livePreview,
                 style = MaterialTheme.typography.labelSmall,
                 color = SeccoOnSurfaceMuted
             )
@@ -286,9 +288,13 @@ private fun CustomAccentEditor(
     }
 
     Spacer(Modifier.height(8.dp))
-    ColorSlider(label = "Ton (renk)", value = hue, range = 0f..360f) { hue = it }
-    ColorSlider(label = "Doygunluk", value = saturation, range = 0f..1f) { saturation = it }
-    ColorSlider(label = "Parlaklık", value = brightness, range = 0.1f..1f) { brightness = it }
+    ColorSlider(label = strings.hue, value = hue, range = 0f..360f) { hue = it }
+    ColorSlider(label = strings.saturation, value = saturation, range = 0f..1f) {
+        saturation = it
+    }
+    ColorSlider(label = strings.brightness, value = brightness, range = 0.1f..1f) {
+        brightness = it
+    }
 
     Spacer(Modifier.height(8.dp))
     Row(
@@ -296,10 +302,79 @@ private fun CustomAccentEditor(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Button(onClick = { onApply(preview.toArgb()) }) {
-            Text(text = "Bu rengi kullan")
+            Text(text = strings.useThisColor)
         }
         TextButton(onClick = { onApply(null) }) {
-            Text(text = "Temaya dön", color = SeccoAccent)
+            Text(text = strings.backToTheme, color = SeccoAccent)
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun GlassSection(
+    settings: SeccoSettings,
+    onGlassChange: (GlassIntensity) -> Unit
+) {
+    val strings = LocalSeccoStrings.current
+
+    GlassPanel(modifier = Modifier.fillMaxWidth()) {
+        Text(text = strings.glassBlur, style = MaterialTheme.typography.titleLarge)
+        Spacer(Modifier.height(4.dp))
+        Text(
+            text = strings.glassSubtitle,
+            style = MaterialTheme.typography.bodyMedium,
+            color = SeccoOnSurfaceMuted
+        )
+        Spacer(Modifier.height(12.dp))
+
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            GlassIntensity.entries.forEach { intensity ->
+                FilterChip(
+                    selected = settings.glassIntensity == intensity,
+                    onClick = { onGlassChange(intensity) },
+                    label = { Text(text = strings.glassLabel(intensity)) }
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun LanguageSection(
+    settings: SeccoSettings,
+    onLanguageChange: (AppLanguage) -> Unit
+) {
+    val strings = LocalSeccoStrings.current
+
+    GlassPanel(modifier = Modifier.fillMaxWidth()) {
+        Text(text = strings.language, style = MaterialTheme.typography.titleLarge)
+        Spacer(Modifier.height(4.dp))
+        Text(
+            text = strings.languageSubtitle,
+            style = MaterialTheme.typography.bodyMedium,
+            color = SeccoOnSurfaceMuted
+        )
+        Spacer(Modifier.height(12.dp))
+
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            FilterChip(
+                selected = settings.language == AppLanguage.Turkish,
+                onClick = { onLanguageChange(AppLanguage.Turkish) },
+                label = { Text(text = strings.turkish) }
+            )
+            FilterChip(
+                selected = settings.language == AppLanguage.English,
+                onClick = { onLanguageChange(AppLanguage.English) },
+                label = { Text(text = strings.english) }
+            )
         }
     }
 }
