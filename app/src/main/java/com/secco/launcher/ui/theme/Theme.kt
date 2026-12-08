@@ -23,6 +23,9 @@ fun SeccoTheme(
         paletteFor(settings.theme, settings.customAccentArgb)
     }
 
+    // Seçili dilin metinleri bütün ekranlara buradan yayılır.
+    val strings = remember(settings.language) { stringsFor(settings.language) }
+
     val colorScheme = remember(palette) {
         darkColorScheme(
             primary = palette.accent,
@@ -42,7 +45,10 @@ fun SeccoTheme(
         )
     }
 
-    CompositionLocalProvider(LocalSeccoPalette provides palette) {
+    CompositionLocalProvider(
+        LocalSeccoPalette provides palette,
+        LocalSeccoStrings provides strings
+    ) {
         MaterialTheme(
             colorScheme = colorScheme,
             typography = SeccoTypography
