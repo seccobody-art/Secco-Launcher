@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
@@ -18,10 +19,13 @@ import androidx.compose.ui.unit.dp
 import com.secco.launcher.ui.theme.GlassBorder
 import com.secco.launcher.ui.theme.GlassFill
 import com.secco.launcher.ui.theme.GlassFillStrong
+import dev.chrisbanes.haze.hazeChild
 
 /**
- * Cam panel: yarı saydam dolgu + üstten gelen ışık gradyanı + ince kenarlık.
- * Tüm kartlar, sidebar ve diyaloglar bunun üzerine kurulur.
+ * Cam panel: bulanık arka plan (haze) + yarı saydam dolgu + üstten gelen ışık
+ * gradyanı + ince kenarlık. Tüm kartlar, sidebar ve diyaloglar bunun üzerine kurulur.
+ *
+ * Cam bulanıklığı Kapalı ise sadece dolgu ve kenarlık çizilir.
  */
 @Composable
 fun GlassPanel(
@@ -33,10 +37,20 @@ fun GlassPanel(
     content: @Composable ColumnScope.() -> Unit
 ) {
     val base = if (strong) GlassFillStrong else GlassFill
+    val hazeState = LocalSeccoHazeState.current
+    val intensity = LocalSeccoGlassIntensity.current
+    val hazeStyle = remember(intensity, base) { hazeStyleFor(intensity, base) }
 
     Column(
         modifier = modifier
             .clip(shape)
+            .then(
+                if (hazeState != null && hazeStyle != null) {
+                    Modifier.hazeChild(state = hazeState, shape = shape, style = hazeStyle)
+                } else {
+                    Modifier
+                }
+            )
             .background(
                 brush = Brush.linearGradient(
                     colors = listOf(
