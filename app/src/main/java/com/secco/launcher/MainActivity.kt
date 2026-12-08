@@ -14,8 +14,8 @@ import com.secco.launcher.ui.theme.SeccoTheme
  * Tek Activity yaklaşımı: bütün ekranlar Jetpack Compose ile çizilir.
  * Faz 6'da oyun yüzeyi (SurfaceView) ayrı bir Activity olarak eklenecek.
  *
- * Ayarlar DataStore'dan akış olarak okunur: kullanıcı temayı değiştirdiği anda
- * bütün arayüz yeniden çizilir, uygulamayı kapatmaya gerek yoktur.
+ * Ayarlar DataStore'dan akış olarak okunur: kullanıcı temayı, cam yoğunluğunu
+ * veya dili değiştirdiği anda bütün arayüz yeniden çizilir.
  */
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -31,7 +31,9 @@ class MainActivity : ComponentActivity() {
                 SeccoApp(
                     settings = settings,
                     onThemeChange = { theme -> repository.setTheme(theme) },
-                    onAccentChange = { argb -> repository.setCustomAccent(argb) }
+                    onAccentChange = { argb -> repository.setCustomAccent(argb) },
+                    onGlassChange = { intensity -> repository.setGlassIntensity(intensity) },
+                    onLanguageChange = { language -> repository.setLanguage(language) }
                 )
             }
         }
