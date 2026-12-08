@@ -1,0 +1,26 @@
+# Gradle
+.gradle/
+build/
+app/build/
+
+# Android Studio / IntelliJ
+local.properties
+*.iml
+.idea/
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Ciktilar
+*.apk
+*.aab
+*.keystore
+!debug.keystore
+output.json
+
+# Isletim sistemi
+.DS_Store
+Thumbs.db
+
+# Loglar
+*.log

@@ -1,0 +1,84 @@
+package com.secco.launcher.ui.components
+
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import com.secco.launcher.ui.theme.SeccoAccent
+import com.secco.launcher.ui.theme.SeccoAccentSecondary
+import com.secco.launcher.ui.theme.SeccoBackgroundBottom
+import com.secco.launcher.ui.theme.SeccoBackgroundTop
+
+/**
+ * Liquid Glass arayüzünün arka planı.
+ * İki yumuşak ışık lekesi çok yavaş hareket eder; ağır blur kullanmadığımız için
+ * düşük donanımlı cihazlarda da kare düşürmez.
+ */
+@Composable
+fun AuroraBackground(
+    modifier: Modifier = Modifier,
+    content: @Composable BoxScope.() -> Unit
+) {
+    val transition = rememberInfiniteTransition(label = "aurora")
+
+    val shift by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 24_000, easing = LinearEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "shift"
+    )
+
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(Brush.verticalGradient(listOf(SeccoBackgroundTop, SeccoBackgroundBottom)))
+    ) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val firstCenter = Offset(
+                x = size.width * (0.18f + 0.22f * shift),
+                y = size.height * 0.10f
+            )
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(SeccoAccent.copy(alpha = 0.30f), Color.Transparent),
+                    center = firstCenter,
+                    radius = size.minDimension * 0.75f
+                ),
+                radius = size.minDimension * 0.75f,
+                center = firstCenter
+            )
+
+            val secondCenter = Offset(
+                x = size.width * (0.85f - 0.25f * shift),
+                y = size.height * 0.72f
+            )
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(SeccoAccentSecondary.copy(alpha = 0.26f), Color.Transparent),
+                    center = secondCenter,
+                    radius = size.minDimension * 0.65f
+                ),
+                radius = size.minDimension * 0.65f,
+                center = secondCenter
+            )
+        }
+
+        content()
+    }
+}
