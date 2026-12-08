@@ -17,15 +17,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import com.secco.launcher.core.settings.GlassIntensity
 import com.secco.launcher.ui.theme.SeccoAccent
 import com.secco.launcher.ui.theme.SeccoAccentSecondary
 import com.secco.launcher.ui.theme.SeccoBackgroundBottom
 import com.secco.launcher.ui.theme.SeccoBackgroundTop
+import dev.chrisbanes.haze.haze
 
 /**
  * Liquid Glass arayüzünün arka planı.
- * İki yumuşak ışık lekesi çok yavaş hareket eder; ağır blur kullanmadığımız için
- * düşük donanımlı cihazlarda da kare düşürmez.
+ * İki yumuşak ışık lekesi çok yavaş hareket eder.
+ *
+ * Cam bulanıklığı (haze) açıksa, yalnızca bu arka planı çizen iç Box haze kaynağı
+ * olur; ekran içeriği kaynağa girmez. Böylece paneller sadece arka planı bulanıklaştırır.
  */
 @Composable
 fun AuroraBackground(
@@ -38,6 +42,9 @@ fun AuroraBackground(
     val accentSecondary = SeccoAccentSecondary
     val backgroundTop = SeccoBackgroundTop
     val backgroundBottom = SeccoBackgroundBottom
+
+    val hazeState = LocalSeccoHazeState.current
+    val glassIntensity = LocalSeccoGlassIntensity.current
 
     val transition = rememberInfiniteTransition(label = "aurora")
 
@@ -56,34 +63,46 @@ fun AuroraBackground(
             .fillMaxSize()
             .background(Brush.verticalGradient(listOf(backgroundTop, backgroundBottom)))
     ) {
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            val firstCenter = Offset(
-                x = size.width * (0.18f + 0.22f * shift),
-                y = size.height * 0.10f
-            )
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(accent.copy(alpha = 0.30f), Color.Transparent),
-                    center = firstCenter,
-                    radius = size.minDimension * 0.75f
-                ),
-                radius = size.minDimension * 0.75f,
-                center = firstCenter
-            )
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .then(
+                    if (hazeState != null && glassIntensity != GlassIntensity.Off) {
+                        Modifier.haze(hazeState)
+                    } else {
+                        Modifier
+                    }
+                )
+        ) {
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val firstCenter = Offset(
+                    x = size.width * (0.18f + 0.22f * shift),
+                    y = size.height * 0.10f
+                )
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(accent.copy(alpha = 0.30f), Color.Transparent),
+                        center = firstCenter,
+                        radius = size.minDimension * 0.75f
+                    ),
+                    radius = size.minDimension * 0.75f,
+                    center = firstCenter
+                )
 
-            val secondCenter = Offset(
-                x = size.width * (0.85f - 0.25f * shift),
-                y = size.height * 0.72f
-            )
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(accentSecondary.copy(alpha = 0.26f), Color.Transparent),
-                    center = secondCenter,
-                    radius = size.minDimension * 0.65f
-                ),
-                radius = size.minDimension * 0.65f,
-                center = secondCenter
-            )
+                val secondCenter = Offset(
+                    x = size.width * (0.85f - 0.25f * shift),
+                    y = size.height * 0.72f
+                )
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(accentSecondary.copy(alpha = 0.26f), Color.Transparent),
+                        center = secondCenter,
+                        radius = size.minDimension * 0.65f
+                    ),
+                    radius = size.minDimension * 0.65f,
+                    center = secondCenter
+                )
+            }
         }
 
         content()
