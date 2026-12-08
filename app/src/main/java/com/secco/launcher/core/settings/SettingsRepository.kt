@@ -18,8 +18,8 @@ private val Context.settingsDataStore by preferencesDataStore(name = "secco_sett
  * Ayarların tek okuma/yazma noktası.
  *
  * - Okuma: [settings] akışı; değer değişince arayüz kendiliğinden güncellenir.
- * - Yazma: setTheme / setCustomAccent gibi fonksiyonlar arka planda çalışır,
- *   arayüzü bekletmez.
+ * - Yazma: setTheme / setCustomAccent / setGlassIntensity / setLanguage arka planda
+ *   çalışır, arayüzü bekletmez.
  */
 class SettingsRepository(context: Context) {
 
@@ -29,12 +29,16 @@ class SettingsRepository(context: Context) {
     private object Keys {
         val theme = stringPreferencesKey("theme")
         val customAccent = intPreferencesKey("custom_accent")
+        val glass = stringPreferencesKey("glass_intensity")
+        val language = stringPreferencesKey("language")
     }
 
     val settings: Flow<SeccoSettings> = appContext.settingsDataStore.data.map { prefs ->
         SeccoSettings(
             theme = ThemePreset.fromKey(prefs[Keys.theme]),
-            customAccentArgb = prefs[Keys.customAccent]
+            customAccentArgb = prefs[Keys.customAccent],
+            glassIntensity = GlassIntensity.fromKey(prefs[Keys.glass]),
+            language = AppLanguage.fromKey(prefs[Keys.language])
         )
     }
 
@@ -53,6 +57,22 @@ class SettingsRepository(context: Context) {
                 } else {
                     prefs[Keys.customAccent] = argb
                 }
+            }
+        }
+    }
+
+    fun setGlassIntensity(intensity: GlassIntensity) {
+        scope.launch {
+            appContext.settingsDataStore.edit { prefs ->
+                prefs[Keys.glass] = intensity.storageKey
+            }
+        }
+    }
+
+    fun setLanguage(language: AppLanguage) {
+        scope.launch {
+            appContext.settingsDataStore.edit { prefs ->
+                prefs[Keys.language] = language.storageKey
             }
         }
     }
