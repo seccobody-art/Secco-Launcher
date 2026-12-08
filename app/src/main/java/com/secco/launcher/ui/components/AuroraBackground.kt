@@ -32,6 +32,13 @@ fun AuroraBackground(
     modifier: Modifier = Modifier,
     content: @Composable BoxScope.() -> Unit
 ) {
+    // Renkler aktif temadan okunur; Canvas'ın çizim bloğu @Composable olmadığı için
+    // değerleri burada bir kez alıyoruz.
+    val accent = SeccoAccent
+    val accentSecondary = SeccoAccentSecondary
+    val backgroundTop = SeccoBackgroundTop
+    val backgroundBottom = SeccoBackgroundBottom
+
     val transition = rememberInfiniteTransition(label = "aurora")
 
     val shift by transition.animateFloat(
@@ -47,7 +54,7 @@ fun AuroraBackground(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(Brush.verticalGradient(listOf(SeccoBackgroundTop, SeccoBackgroundBottom)))
+            .background(Brush.verticalGradient(listOf(backgroundTop, backgroundBottom)))
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
             val firstCenter = Offset(
@@ -56,7 +63,7 @@ fun AuroraBackground(
             )
             drawCircle(
                 brush = Brush.radialGradient(
-                    colors = listOf(SeccoAccent.copy(alpha = 0.30f), Color.Transparent),
+                    colors = listOf(accent.copy(alpha = 0.30f), Color.Transparent),
                     center = firstCenter,
                     radius = size.minDimension * 0.75f
                 ),
@@ -70,7 +77,7 @@ fun AuroraBackground(
             )
             drawCircle(
                 brush = Brush.radialGradient(
-                    colors = listOf(SeccoAccentSecondary.copy(alpha = 0.26f), Color.Transparent),
+                    colors = listOf(accentSecondary.copy(alpha = 0.26f), Color.Transparent),
                     center = secondCenter,
                     radius = size.minDimension * 0.65f
                 ),
