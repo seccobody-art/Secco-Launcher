@@ -1,6 +1,7 @@
 package com.secco.launcher.ui.screens
 
 import android.widget.Toast
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
@@ -36,6 +37,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.secco.launcher.ui.components.GlassPanel
+import com.secco.launcher.ui.theme.LocalSeccoStrings
 import com.secco.launcher.ui.theme.SeccoAccent
 import com.secco.launcher.ui.theme.SeccoOnSurfaceMuted
 import com.secco.launcher.ui.theme.SeccoSuccess
@@ -47,7 +49,8 @@ import java.util.Locale
 private data class QuickAction(
     val title: String,
     val subtitle: String,
-    val icon: ImageVector
+    val icon: ImageVector,
+    val onClick: (() -> Unit)? = null
 )
 
 private data class StatusItem(
@@ -56,23 +59,32 @@ private data class StatusItem(
     val icon: ImageVector
 )
 
-private val quickActions = listOf(
-    QuickAction("Oyun Başlat", "Henüz sürüm yok", Icons.Rounded.PlayArrow),
-    QuickAction("Sürüm Ekle", "Faz 4'te gelecek", Icons.Rounded.Layers),
-    QuickAction("Hesap Ekle", "Faz 3'te gelecek", Icons.Rounded.Person),
-    QuickAction("Ayarlar", "Faz 2'de gelecek", Icons.Rounded.Tune)
-)
-
-private val statusItems = listOf(
-    StatusItem("Java", "Algılanmadı", Icons.Rounded.Memory),
-    StatusItem("RAM", "Ayarlanmadı", Icons.Rounded.Memory),
-    StatusItem("Render", "Seçilmedi", Icons.Rounded.Layers),
-    StatusItem("Hesap", "Yok", Icons.Rounded.Person)
-)
-
 @Composable
-fun HomeScreen(modifier: Modifier = Modifier) {
-    val clock = rememberClock()
+fun HomeScreen(
+    onOpenSettings: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val strings = LocalSeccoStrings.current
+    val clock = rememberClock(strings.localeTag, strings.datePattern)
+
+    val quickActions = listOf(
+        QuickAction(strings.launchGame, strings.noVersionYet, Icons.Rounded.PlayArrow),
+        QuickAction(strings.addVersion, strings.addVersionHint, Icons.Rounded.Layers),
+        QuickAction(strings.addAccount, strings.addAccountHint, Icons.Rounded.Person),
+        QuickAction(
+            title = strings.openSettings,
+            subtitle = strings.openSettingsHint,
+            icon = Icons.Rounded.Tune,
+            onClick = onOpenSettings
+        )
+    )
+
+    val statusItems = listOf(
+        StatusItem(strings.labelJava, strings.notDetected, Icons.Rounded.Memory),
+        StatusItem(strings.labelRam, strings.notConfigured, Icons.Rounded.Memory),
+        StatusItem(strings.labelRender, strings.notSelected, Icons.Rounded.Layers),
+        StatusItem(strings.labelAccount, strings.noneYet, Icons.Rounded.Person)
+    )
 
     LazyVerticalGrid(
         columns = GridCells.Adaptive(minSize = 158.dp),
@@ -82,11 +94,17 @@ fun HomeScreen(modifier: Modifier = Modifier) {
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item(span = { GridItemSpan(maxLineSpan) }) {
-            HomeHeader(time = clock.first, date = clock.second)
+            HomeHeader(
+                welcome = strings.welcome,
+                time = clock.first,
+                date = clock.second,
+                launchText = strings.launchGame,
+                launchToast = strings.launchToast
+            )
         }
 
         item(span = { GridItemSpan(maxLineSpan) }) {
-            SectionTitle("Hızlı İşlemler")
+            SectionTitle(strings.quickActions)
         }
 
         items(quickActions) { action ->
@@ -94,7 +112,7 @@ fun HomeScreen(modifier: Modifier = Modifier) {
         }
 
         item(span = { GridItemSpan(maxLineSpan) }) {
-            SectionTitle("Sistem Durumu")
+            SectionTitle(strings.systemStatus)
         }
 
         items(statusItems) { item ->
@@ -104,12 +122,18 @@ fun HomeScreen(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun HomeHeader(time: String, date: String) {
+private fun HomeHeader(
+    welcome: String,
+    time: String,
+    date: String,
+    launchText: String,
+    launchToast: String
+) {
     val context = LocalContext.current
 
     GlassPanel(modifier = Modifier.fillMaxWidth(), strong = true) {
         Text(
-            text = "Hoş geldin",
+            text = welcome,
             style = MaterialTheme.typography.labelLarge,
             color = SeccoOnSurfaceMuted
         )
@@ -126,11 +150,7 @@ private fun HomeHeader(time: String, date: String) {
         Spacer(Modifier.height(16.dp))
         Button(
             onClick = {
-                Toast.makeText(
-                    context,
-                    "Oyun başlatma çekirdeği Faz 6'da eklenecek.",
-                    Toast.LENGTH_SHORT
-                ).show()
+                Toast.makeText(context, launchToast, Toast.LENGTH_SHORT).show()
             },
             modifier = Modifier.fillMaxWidth()
         ) {
@@ -140,7 +160,7 @@ private fun HomeHeader(time: String, date: String) {
                 modifier = Modifier.size(20.dp)
             )
             Spacer(Modifier.width(8.dp))
-            Text(text = "Oyun Başlat", style = MaterialTheme.typography.labelLarge)
+            Text(text = launchText, style = MaterialTheme.typography.labelLarge)
         }
     }
 }
@@ -156,7 +176,13 @@ private fun SectionTitle(text: String) {
 
 @Composable
 private fun QuickActionCard(action: QuickAction) {
-    GlassPanel(modifier = Modifier.fillMaxWidth()) {
+    val clickableModifier = if (action.onClick != null) {
+        Modifier.clickable(onClick = action.onClick)
+    } else {
+        Modifier
+    }
+
+    GlassPanel(modifier = Modifier.fillMaxWidth().then(clickableModifier)) {
         Icon(
             imageVector = action.icon,
             contentDescription = null,
@@ -190,11 +216,16 @@ private fun StatusCard(item: StatusItem) {
     }
 }
 
+/**
+ * Saat ve tarih. Tarih, seçili dilin yerel ayarıyla yazılır: dil değişince
+ * ay adları da değişir.
+ */
 @Composable
-private fun rememberClock(): Pair<String, String> {
-    val timeFormatter = remember { DateTimeFormatter.ofPattern("HH:mm", Locale.getDefault()) }
-    val dateFormatter = remember {
-        DateTimeFormatter.ofPattern("d MMMM EEEE", Locale.getDefault())
+private fun rememberClock(localeTag: String, datePattern: String): Pair<String, String> {
+    val locale = remember(localeTag) { Locale.forLanguageTag(localeTag) }
+    val timeFormatter = remember(locale) { DateTimeFormatter.ofPattern("HH:mm", locale) }
+    val dateFormatter = remember(locale, datePattern) {
+        DateTimeFormatter.ofPattern(datePattern, locale)
     }
     var now by remember { mutableStateOf(LocalDateTime.now()) }
 
