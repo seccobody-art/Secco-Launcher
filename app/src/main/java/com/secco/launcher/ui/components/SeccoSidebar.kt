@@ -29,7 +29,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.secco.launcher.ui.navigation.SeccoDestination
+import com.secco.launcher.ui.navigation.navLabel
 import com.secco.launcher.ui.theme.GlassBorder
+import com.secco.launcher.ui.theme.LocalSeccoStrings
 import com.secco.launcher.ui.theme.SeccoAccent
 import com.secco.launcher.ui.theme.SeccoAccentSecondary
 import com.secco.launcher.ui.theme.SeccoOnSurfaceMuted
@@ -43,6 +45,8 @@ fun SeccoSidebar(
     onSelect: (SeccoDestination) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val strings = LocalSeccoStrings.current
+
     Column(
         modifier = modifier
             .padding(horizontal = 12.dp, vertical = 8.dp)
@@ -55,6 +59,7 @@ fun SeccoSidebar(
         SeccoDestination.entries.forEach { destination ->
             SidebarItem(
                 destination = destination,
+                label = strings.navLabel(destination),
                 selected = destination.route == currentRoute,
                 onClick = { onSelect(destination) }
             )
@@ -112,6 +117,7 @@ private fun BrandHeader() {
 @Composable
 private fun SidebarItem(
     destination: SeccoDestination,
+    label: String,
     selected: Boolean,
     onClick: () -> Unit
 ) {
@@ -150,7 +156,7 @@ private fun SidebarItem(
         )
         Spacer(Modifier.width(12.dp))
         Text(
-            text = destination.label,
+            text = label,
             style = MaterialTheme.typography.titleMedium,
             color = if (selected) MaterialTheme.colorScheme.onSurface else SeccoOnSurfaceMuted
         )
