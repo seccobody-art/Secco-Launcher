@@ -10,12 +10,18 @@ import androidx.compose.ui.Modifier
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import com.secco.launcher.core.settings.SeccoSettings
+import com.secco.launcher.core.settings.ThemePreset
 import com.secco.launcher.ui.screens.HomeScreen
 import com.secco.launcher.ui.screens.PlaceholderScreen
+import com.secco.launcher.ui.screens.SettingsScreen
 
 @Composable
 fun SeccoNavHost(
     navController: NavHostController,
+    settings: SeccoSettings,
+    onThemeChange: (ThemePreset) -> Unit,
+    onAccentChange: (Int?) -> Unit,
     modifier: Modifier = Modifier
 ) {
     NavHost(
@@ -69,10 +75,10 @@ fun SeccoNavHost(
             )
         }
         composable(SeccoDestination.Settings.route) {
-            PlaceholderScreen(
-                title = "Ayarlar",
-                message = "Ayarlar, tema sistemi ve dil altyapısı Faz 2'de eklenecek.",
-                icon = SeccoDestination.Settings.icon
+            SettingsScreen(
+                settings = settings,
+                onThemeChange = onThemeChange,
+                onAccentChange = onAccentChange
             )
         }
     }
