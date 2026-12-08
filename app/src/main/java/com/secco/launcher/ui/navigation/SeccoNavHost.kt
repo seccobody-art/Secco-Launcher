@@ -7,14 +7,18 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import com.secco.launcher.core.settings.AppLanguage
+import com.secco.launcher.core.settings.GlassIntensity
 import com.secco.launcher.core.settings.SeccoSettings
 import com.secco.launcher.core.settings.ThemePreset
 import com.secco.launcher.ui.screens.HomeScreen
 import com.secco.launcher.ui.screens.PlaceholderScreen
 import com.secco.launcher.ui.screens.SettingsScreen
+import com.secco.launcher.ui.theme.LocalSeccoStrings
 
 @Composable
 fun SeccoNavHost(
@@ -22,8 +26,12 @@ fun SeccoNavHost(
     settings: SeccoSettings,
     onThemeChange: (ThemePreset) -> Unit,
     onAccentChange: (Int?) -> Unit,
+    onGlassChange: (GlassIntensity) -> Unit,
+    onLanguageChange: (AppLanguage) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val strings = LocalSeccoStrings.current
+
     NavHost(
         navController = navController,
         startDestination = SeccoDestination.Home.route,
@@ -44,33 +52,41 @@ fun SeccoNavHost(
         }
     ) {
         composable(SeccoDestination.Home.route) {
-            HomeScreen()
+            HomeScreen(
+                onOpenSettings = {
+                    navController.navigate(SeccoDestination.Settings.route) {
+                        popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                        launchSingleTop = true
+                        restoreState = true
+                    }
+                }
+            )
         }
         composable(SeccoDestination.Versions.route) {
             PlaceholderScreen(
-                title = "Sürümler",
-                message = "Sürüm listesi, indirme, silme ve sürüme özel ayarlar Faz 4'te eklenecek.",
+                title = strings.versionsTitle,
+                message = strings.versionsBody,
                 icon = SeccoDestination.Versions.icon
             )
         }
         composable(SeccoDestination.Accounts.route) {
             PlaceholderScreen(
-                title = "Hesaplar",
-                message = "Offline ve Microsoft hesap girişi Faz 3'te eklenecek.",
+                title = strings.accountsTitle,
+                message = strings.accountsBody,
                 icon = SeccoDestination.Accounts.icon
             )
         }
         composable(SeccoDestination.Downloads.route) {
             PlaceholderScreen(
-                title = "İndirmeler",
-                message = "İndirme kuyruğu Faz 4'te, mod/shader mağazası Faz 8'de eklenecek.",
+                title = strings.downloadsTitle,
+                message = strings.downloadsBody,
                 icon = SeccoDestination.Downloads.icon
             )
         }
         composable(SeccoDestination.Mods.route) {
             PlaceholderScreen(
-                title = "Modlar",
-                message = "Mod, shader ve resource pack yönetimi Faz 8'de eklenecek.",
+                title = strings.modsTitle,
+                message = strings.modsBody,
                 icon = SeccoDestination.Mods.icon
             )
         }
@@ -78,7 +94,9 @@ fun SeccoNavHost(
             SettingsScreen(
                 settings = settings,
                 onThemeChange = onThemeChange,
-                onAccentChange = onAccentChange
+                onAccentChange = onAccentChange,
+                onGlassChange = onGlassChange,
+                onLanguageChange = onLanguageChange
             )
         }
     }
