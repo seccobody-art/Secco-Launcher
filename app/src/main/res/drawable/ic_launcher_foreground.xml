@@ -1,13 +1,9 @@
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp"
-    android:height="108dp"
-    android:viewportWidth="108"
-    android:viewportHeight="108">
-    <path
-        android:fillColor="#4DA3FF"
-        android:pathData="M54,26 L70,54 L54,82 L38,54 Z" />
-    <path
-        android:fillColor="#9A6BFF"
-        android:fillAlpha="0.75"
-        android:pathData="M54,38 L62,54 L54,70 L46,54 Z" />
-</vector>
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:bottom="17dp"
+        android:left="17dp"
+        android:right="17dp"
+        android:top="17dp"
+        android:drawable="@drawable/ic_launcher_logo" />
+</layer-list>
