@@ -32,6 +32,22 @@ jobs:
           echo "---"
           find app/src gradle -type f | sort
 
+      - name: Is akisi dosyasini arsivden cikar
+        run: |
+          set -euo pipefail
+          # GITHUB_TOKEN .github/workflows/ altindaki dosyalari yazamaz.
+          # Arsivden gelen is akisi dosyasi depo surumuyle degistirilmez.
+          W=.github/workflows/android-build.yml
+          if git cat-file -e "HEAD:$W" 2>/dev/null; then
+            git checkout HEAD -- "$W"
+            echo "Depodaki surum korundu: $W"
+          else
+            rm -f "$W"
+            echo "Arsivden cikarildi (depoda yok): $W"
+          fi
+          echo "--- degisiklikler ---"
+          git status --porcelain | sed 's/^/  /'
+
       - name: Commit ve push
         run: |
           set -euo pipefail
