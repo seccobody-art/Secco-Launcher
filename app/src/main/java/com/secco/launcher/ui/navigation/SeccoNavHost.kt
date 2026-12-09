@@ -20,6 +20,7 @@ import com.secco.launcher.ui.screens.AccountsScreen
 import com.secco.launcher.ui.screens.HomeScreen
 import com.secco.launcher.ui.screens.PlaceholderScreen
 import com.secco.launcher.ui.screens.SettingsScreen
+import com.secco.launcher.ui.screens.VersionsScreen
 import com.secco.launcher.ui.theme.LocalSeccoStrings
 
 @Composable
