@@ -401,11 +401,31 @@ private val EnglishStrings = SeccoStrings(
     language = "Language",
     languageSubtitle = "Interface text is shown in the language you pick.",
     turkish = "Türkçe",
-    english = "English"
+    english = "English",
+
+    versionsSearchHint = "Search a version: 1.21.4, 24w14a...",
+    versionsFilterAll = "All",
+    versionsFilterRelease = "Release",
+    versionsFilterSnapshot = "Snapshot",
+    versionsFilterOld = "Old",
+    versionsCountSuffix = "versions",
+    versionsTypeRelease = "RELEASE",
+    versionsTypeSnapshot = "SNAPSHOT",
+    versionsLegacyBadge = "LEGACY",
+    versionsReleasedLabel = "RELEASE DATE",
+    versionsSelect = "Select",
+    versionsSelected = "Selected",
+    versionsDownload = "Download",
+    versionsDownloadStarted = "The download queue arrives in Phase 4.",
+    versionsSettings = "Version settings",
+    versionsClose = "Close",
+    versionsPrev = "Previous page",
+    versionsNext = "Next page",
+    versionsEmpty = "No version found.",
+    versionsEmptyHint = "Change the search text or the filter."
 )
 
 fun stringsFor(language: AppLanguage): SeccoStrings = when (language) {
-    AppLanguage.Turkish -> TurkishStrings
     AppLanguage.English -> EnglishStrings
 }
 
