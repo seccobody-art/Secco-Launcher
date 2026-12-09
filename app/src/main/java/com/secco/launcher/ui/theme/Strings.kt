@@ -22,7 +22,31 @@ data class SeccoStrings(
     val navDownloads: String,
     val navMods: String,
     val navSettings: String,
+    val navWebsite: String,
+    val navDonate: String,
+    val navTikTok: String,
+    val navDelChunk: String,
+    val navChunkBase: String,
     val menu: String,
+
+    // Üst bar
+    val topBarBack: String,
+    val topBarGlass: String,
+    val topBarHide: String,
+    val topBarFiles: String,
+    val versionPill: String,
+
+    // Yeni sayfalar (yer tutucu)
+    val websiteTitle: String,
+    val websiteBody: String,
+    val donateTitle: String,
+    val donateBody: String,
+    val tiktokTitle: String,
+    val tiktokBody: String,
+    val delchunkTitle: String,
+    val delchunkBody: String,
+    val chunkbaseTitle: String,
+    val chunkbaseBody: String,
 
     // Ana sayfa
     val welcome: String,
