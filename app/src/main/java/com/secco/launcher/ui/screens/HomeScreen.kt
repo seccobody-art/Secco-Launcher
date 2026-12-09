@@ -134,4 +134,119 @@ fun HomeScreen(
 }
 
 @Composable
-private fun Home
+private fun HomeHeader(
+    welcome: String,
+    time: String,
+    date: String,
+    launchText: String,
+    launchToast: String
+) {
+    val context = LocalContext.current
+
+    GlassPanel(modifier = Modifier.fillMaxWidth(), strong = true) {
+        Text(
+            text = welcome,
+            style = MaterialTheme.typography.labelLarge,
+            color = SeccoOnSurfaceMuted
+        )
+        Spacer(Modifier.height(4.dp))
+        Text(
+            text = time,
+            style = MaterialTheme.typography.displaySmall
+        )
+        Text(
+            text = date,
+            style = MaterialTheme.typography.bodyMedium,
+            color = SeccoOnSurfaceMuted
+        )
+        Spacer(Modifier.height(16.dp))
+        Button(
+            onClick = {
+                Toast.makeText(context, launchToast, Toast.LENGTH_SHORT).show()
+            },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.PlayArrow,
+                contentDescription = null,
+                modifier = Modifier.size(20.dp)
+            )
+            Spacer(Modifier.width(8.dp))
+            Text(text = launchText, style = MaterialTheme.typography.labelLarge)
+        }
+    }
+}
+
+@Composable
+private fun SectionTitle(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.titleLarge,
+        modifier = Modifier.padding(top = 8.dp, bottom = 2.dp)
+    )
+}
+
+@Composable
+private fun QuickActionCard(action: QuickAction) {
+    val clickableModifier = if (action.onClick != null) {
+        Modifier.clickable(onClick = action.onClick)
+    } else {
+        Modifier
+    }
+
+    GlassPanel(modifier = Modifier.fillMaxWidth().then(clickableModifier)) {
+        Icon(
+            imageVector = action.icon,
+            contentDescription = null,
+            tint = SeccoAccent,
+            modifier = Modifier.size(24.dp)
+        )
+        Spacer(Modifier.height(12.dp))
+        Text(text = action.title, style = MaterialTheme.typography.titleMedium)
+        Text(
+            text = action.subtitle,
+            style = MaterialTheme.typography.bodyMedium,
+            color = SeccoOnSurfaceMuted
+        )
+    }
+}
+
+@Composable
+private fun StatusCard(item: StatusItem) {
+    GlassPanel(modifier = Modifier.fillMaxWidth()) {
+        Text(
+            text = item.label,
+            style = MaterialTheme.typography.labelSmall,
+            color = SeccoOnSurfaceMuted
+        )
+        Spacer(Modifier.height(6.dp))
+        Text(
+            text = item.value,
+            style = MaterialTheme.typography.titleMedium,
+            color = SeccoSuccess
+        )
+    }
+}
+
+/**
+ * Saat ve tarih. Tarih, seçili dilin yerel ayarıyla yazılır: dil değişince
+ * ay adları da değişir.
+ */
+@Composable
+private fun rememberClock(localeTag: String, datePattern: String): Pair<String, String> {
+    val locale = remember(localeTag) { Locale.forLanguageTag(localeTag) }
+    val timeFormatter = remember(locale) { DateTimeFormatter.ofPattern("HH:mm", locale) }
+    val dateFormatter = remember(locale, datePattern) {
+        DateTimeFormatter.ofPattern(datePattern, locale)
+    }
+    var now by remember { mutableStateOf(LocalDateTime.now()) }
+
+    LaunchedEffect(Unit) {
+        while (true) {
+            now = LocalDateTime.now()
+            delay(1_000L)
+        }
+    }
+
+    return timeFormatter.format(now) to now.format(dateFormatter)
+}
