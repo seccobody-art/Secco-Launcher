@@ -11,10 +11,12 @@ import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import com.secco.launcher.core.accounts.MinecraftAccount
 import com.secco.launcher.core.settings.AppLanguage
 import com.secco.launcher.core.settings.GlassIntensity
 import com.secco.launcher.core.settings.SeccoSettings
 import com.secco.launcher.core.settings.ThemePreset
+import com.secco.launcher.ui.screens.AccountsScreen
 import com.secco.launcher.ui.screens.HomeScreen
 import com.secco.launcher.ui.screens.PlaceholderScreen
 import com.secco.launcher.ui.screens.SettingsScreen
@@ -24,10 +26,15 @@ import com.secco.launcher.ui.theme.LocalSeccoStrings
 fun SeccoNavHost(
     navController: NavHostController,
     settings: SeccoSettings,
+    accounts: List<MinecraftAccount>,
+    activeAccountId: String?,
     onThemeChange: (ThemePreset) -> Unit,
     onAccentChange: (Int?) -> Unit,
     onGlassChange: (GlassIntensity) -> Unit,
     onLanguageChange: (AppLanguage) -> Unit,
+    onAddOfflineAccount: (String) -> Unit,
+    onSelectAccount: (String) -> Unit,
+    onRemoveAccount: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val strings = LocalSeccoStrings.current
@@ -53,6 +60,14 @@ fun SeccoNavHost(
     ) {
         composable(SeccoDestination.Home.route) {
             HomeScreen(
+                activeAccountName = accounts.firstOrNull { it.id == activeAccountId }?.username,
+                onOpenAccounts = {
+                    navController.navigate(SeccoDestination.Accounts.route) {
+                        popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                        launchSingleTop = true
+                        restoreState = true
+                    }
+                },
                 onOpenSettings = {
                     navController.navigate(SeccoDestination.Settings.route) {
                         popUpTo(navController.graph.findStartDestination().id) { saveState = true }
@@ -70,10 +85,12 @@ fun SeccoNavHost(
             )
         }
         composable(SeccoDestination.Accounts.route) {
-            PlaceholderScreen(
-                title = strings.accountsTitle,
-                message = strings.accountsBody,
-                icon = SeccoDestination.Accounts.icon
+            AccountsScreen(
+                accounts = accounts,
+                activeId = activeAccountId,
+                onAddOffline = onAddOfflineAccount,
+                onSelect = onSelectAccount,
+                onRemove = onRemoveAccount
             )
         }
         composable(SeccoDestination.Downloads.route) {
