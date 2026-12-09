@@ -514,8 +514,8 @@ private val EnglishStrings = SeccoStrings(
 )
 
 fun stringsFor(language: AppLanguage): SeccoStrings = when (language) {
+    AppLanguage.Turkish -> TurkishStrings
     AppLanguage.English -> EnglishStrings
 }
-
 /** Aktif dilin metinleri. SeccoTheme tarafından sağlanır. */
 val LocalSeccoStrings = staticCompositionLocalOf { TurkishStrings }
