@@ -65,3 +65,32 @@ val SeccoTypography = Typography(
         letterSpacing = 0.4.sp
     )
 )
+/**
+ * v3 küçük etiketler: büyük harf, harf aralıklı monospace.
+ * Örnek: "CANLI YAYIN ÖNİZLEMESİ", "HANGAR //", "VERSIONS // DECK".
+ */
+val SeccoMonoLabel = TextStyle(
+    fontFamily = FontFamily.Monospace,
+    fontWeight = FontWeight.Medium,
+    fontSize = 11.sp,
+    lineHeight = 15.sp,
+    letterSpacing = 1.6.sp
+)
+
+/** Daha küçük monospace etiket (rozet ve sayılar). */
+val SeccoMonoTiny = TextStyle(
+    fontFamily = FontFamily.Monospace,
+    fontWeight = FontWeight.Medium,
+    fontSize = 9.sp,
+    lineHeight = 12.sp,
+    letterSpacing = 1.2.sp
+)
+
+/** Büyük rakam (sürüm numarası, saat). */
+val SeccoDisplayNumber = TextStyle(
+    fontFamily = FontFamily.SansSerif,
+    fontWeight = FontWeight.Bold,
+    fontSize = 44.sp,
+    lineHeight = 48.sp,
+    letterSpacing = (-1).sp
+)
