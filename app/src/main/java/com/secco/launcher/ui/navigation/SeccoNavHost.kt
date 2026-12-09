@@ -78,13 +78,9 @@ fun SeccoNavHost(
                 }
             )
         }
-        composable(SeccoDestination.Versions.route) {
-            PlaceholderScreen(
-                title = strings.versionsTitle,
-                message = strings.versionsBody,
-                icon = SeccoDestination.Versions.icon
-            )
-        }
+            composable(SeccoDestination.Versions.route) {
+            VersionsScreen()
+                }
         composable(SeccoDestination.Accounts.route) {
             AccountsScreen(
                 accounts = accounts,
