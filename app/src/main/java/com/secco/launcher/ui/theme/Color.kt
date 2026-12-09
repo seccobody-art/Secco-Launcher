@@ -53,3 +53,34 @@ val SeccoWarning: Color
 
 val SeccoError: Color
     @Composable @ReadOnlyComposable get() = LocalSeccoPalette.current.error
+// v3 gradyan (turuncu -> sarı)
+val SeccoGradientStart: Color
+    @Composable @ReadOnlyComposable get() = LocalSeccoPalette.current.gradientStart
+
+val SeccoGradientEnd: Color
+    @Composable @ReadOnlyComposable get() = LocalSeccoPalette.current.gradientEnd
+
+// HUD / Düzenle vurgusu (açık mavi)
+val SeccoHud: Color
+    @Composable @ReadOnlyComposable get() = LocalSeccoPalette.current.hud
+
+// Koyu cam panel dolgusu ve turuncu kenarlık
+val SeccoPanel: Color
+    @Composable @ReadOnlyComposable get() = LocalSeccoPalette.current.panelFill
+
+val SeccoPanelBorder: Color
+    @Composable @ReadOnlyComposable get() = LocalSeccoPalette.current.panelBorder
+
+// Hesap türü renkleri
+val SeccoMicrosoft: Color
+    @Composable @ReadOnlyComposable get() = LocalSeccoPalette.current.microsoft
+
+val SeccoOffline: Color
+    @Composable @ReadOnlyComposable get() = LocalSeccoPalette.current.offline
+
+val SeccoEly: Color
+    @Composable @ReadOnlyComposable get() = LocalSeccoPalette.current.ely
+
+// Pembe-kırmızı uyarı yazısı
+val SeccoWarningText: Color
+    @Composable @ReadOnlyComposable get() = LocalSeccoPalette.current.warningText
