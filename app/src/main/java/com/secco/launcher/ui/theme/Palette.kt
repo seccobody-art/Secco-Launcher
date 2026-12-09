@@ -7,6 +7,13 @@ import com.secco.launcher.core.settings.ThemePreset
 /**
  * Bir temanın bütün renkleri. Ekranlar renkleri MaterialTheme üzerinden ya da
  * Color.kt'deki kısayollar üzerinden okur; hiçbir ekran tema adını bilmez.
+ *
+ * v3 ek alanları:
+ * - gradientStart / gradientEnd: buton ve seçili öğe gradyanı
+ * - hud: HUD ve "Düzenle" vurgusu (açık mavi)
+ * - panelFill / panelBorder: cam panelin koyu dolgusu ve turuncu kenarlığı
+ * - microsoft / offline / ely: hesap türü renkleri
+ * - warningText: pembe-kırmızı uyarı yazısı
  */
 data class SeccoPalette(
     val backgroundTop: Color,
@@ -21,7 +28,16 @@ data class SeccoPalette(
     val glassShadow: Color,
     val success: Color,
     val warning: Color,
-    val error: Color
+    val error: Color,
+    val gradientStart: Color = accent,
+    val gradientEnd: Color = accentSecondary,
+    val hud: Color = Color(0xFF7FD6FF),
+    val panelFill: Color = Color(0xB30F0805),
+    val panelBorder: Color = Color(0x73FF6A1F),
+    val microsoft: Color = Color(0xFF2F9BFF),
+    val offline: Color = Color(0xFFFF8A3D),
+    val ely: Color = Color(0xFFB58CFF),
+    val warningText: Color = Color(0xFFFF5C8A)
 )
 
 /** Aynı cam efekti ve durum renkleri her temada geçerli. */
@@ -30,6 +46,8 @@ private fun palette(
     bottom: Color,
     accent: Color,
     accentSecondary: Color,
+    gradientStart: Color = accent,
+    gradientEnd: Color = accentSecondary,
     onSurface: Color = Color(0xFFEDF2FF),
     onSurfaceMuted: Color = Color(0xFFA9B4CC)
 ) = SeccoPalette(
@@ -45,7 +63,11 @@ private fun palette(
     glassShadow = Color(0x66000000),
     success = Color(0xFF4ADE80),
     warning = Color(0xFFFBBF24),
-    error = Color(0xFFF87171)
+    error = Color(0xFFF87171),
+    gradientStart = gradientStart,
+    gradientEnd = gradientEnd,
+    panelFill = top.copy(alpha = 0.68f),
+    panelBorder = gradientStart.copy(alpha = 0.42f)
 )
 
 private val AuroraPalette = palette(
@@ -101,14 +123,19 @@ private val MonoPalette = palette(
     top = Color(0xFF0A0A0A),
     bottom = Color(0xFF18181B),
     accent = Color(0xFFE5E5E5),
-    accentSecondary = Color(0xFF9CA3AF)
+    accentSecondary = Color(0xFF9CA3AF),
+    gradientStart = Color(0xFF6B7280),
+    gradientEnd = Color(0xFFD4D4D8)
 )
 
+/** Secco v3 varsayılan görünümü: koyu kahve zemin, turuncu-kırmızı-sarı gradyan. */
 private val ObsidianPalette = palette(
-    top = Color(0xFF070505),
-    bottom = Color(0xFF161010),
-    accent = Color(0xFFFF7A45),
-    accentSecondary = Color(0xFFFFB020)
+    top = Color(0xFF0F0805),
+    bottom = Color(0xFF1D1109),
+    accent = Color(0xFFFF4E1A),
+    accentSecondary = Color(0xFFFFA630),
+    gradientStart = Color(0xFFFF4E1A),
+    gradientEnd = Color(0xFFFFA630)
 )
 
 /** Tema + (varsa) özel vurgu renginden nihai paleti üretir. */
@@ -124,8 +151,15 @@ fun paletteFor(theme: ThemePreset, customAccentArgb: Int?): SeccoPalette {
         ThemePreset.Mono -> MonoPalette
         ThemePreset.Obsidian -> ObsidianPalette
     }
-    return if (customAccentArgb == null) base else base.copy(accent = Color(customAccentArgb))
+    return if (customAccentArgb == null) {
+        base
+    } else {
+        base.copy(
+            accent = Color(customAccentArgb),
+            gradientStart = Color(customAccentArgb)
+        )
+    }
 }
 
 /** Aktif palet. SeccoTheme tarafından sağlanır, Color.kt bunu okur. */
-val LocalSeccoPalette = staticCompositionLocalOf { AuroraPalette }
+val LocalSeccoPalette = staticCompositionLocalOf { ObsidianPalette }
