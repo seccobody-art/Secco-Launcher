@@ -267,7 +267,28 @@ private val TurkishStrings = SeccoStrings(
     language = "Dil",
     languageSubtitle = "Arayüz yazıları seçtiğin dilde gösterilir.",
     turkish = "Türkçe",
-    english = "English"
+    english = "English",
+
+    versionsSearchHint = "Bir sürüm ara: 1.21.4, 24w14a...",
+    versionsFilterAll = "Tümü",
+    versionsFilterRelease = "Sürüm",
+    versionsFilterSnapshot = "Snapshot",
+    versionsFilterOld = "Eski",
+    versionsCountSuffix = "sürüm",
+    versionsTypeRelease = "RELEASE",
+    versionsTypeSnapshot = "SNAPSHOT",
+    versionsLegacyBadge = "ESKİ",
+    versionsReleasedLabel = "ÇIKIŞ TARİHİ",
+    versionsSelect = "Seç",
+    versionsSelected = "Seçili",
+    versionsDownload = "İndir",
+    versionsDownloadStarted = "İndirme kuyruğu Faz 4'te eklenecek.",
+    versionsSettings = "Sürüm ayarları",
+    versionsClose = "Kapat",
+    versionsPrev = "Önceki sayfa",
+    versionsNext = "Sonraki sayfa",
+    versionsEmpty = "Sürüm bulunamadı.",
+    versionsEmptyHint = "Aramayı veya filtreyi değiştir."
 )
 
 private val EnglishStrings = SeccoStrings(
