@@ -125,7 +125,29 @@ data class SeccoStrings(
     val language: String,
     val languageSubtitle: String,
     val turkish: String,
-    val english: String
+    val english: String,
+
+    // Sürümler ekranı
+    val versionsSearchHint: String,
+    val versionsFilterAll: String,
+    val versionsFilterRelease: String,
+    val versionsFilterSnapshot: String,
+    val versionsFilterOld: String,
+    val versionsCountSuffix: String,
+    val versionsTypeRelease: String,
+    val versionsTypeSnapshot: String,
+    val versionsLegacyBadge: String,
+    val versionsReleasedLabel: String,
+    val versionsSelect: String,
+    val versionsSelected: String,
+    val versionsDownload: String,
+    val versionsDownloadStarted: String,
+    val versionsSettings: String,
+    val versionsClose: String,
+    val versionsPrev: String,
+    val versionsNext: String,
+    val versionsEmpty: String,
+    val versionsEmptyHint: String
 ) {
     fun glassLabel(intensity: GlassIntensity): String = when (intensity) {
         GlassIntensity.Off -> glassOff
