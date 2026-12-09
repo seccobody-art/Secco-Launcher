@@ -61,7 +61,7 @@ enum class GlassIntensity(val storageKey: String) {
  * customAccentArgb: null ise temanın kendi vurgu rengi kullanılır.
  */
 data class SeccoSettings(
-    val theme: ThemePreset = ThemePreset.Aurora,
+    val theme: ThemePreset = ThemePreset.Obsidian,
     val customAccentArgb: Int? = null,
     val glassIntensity: GlassIntensity = GlassIntensity.Light,
     val language: AppLanguage = AppLanguage.Turkish
