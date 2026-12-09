@@ -107,6 +107,41 @@ fun SeccoNavHost(
                 icon = SeccoDestination.Mods.icon
             )
         }
+                composable(SeccoDestination.Website.route) {
+            PlaceholderScreen(
+                title = strings.websiteTitle,
+                message = strings.websiteBody,
+                icon = SeccoDestination.Website.icon
+            )
+        }
+        composable(SeccoDestination.Donate.route) {
+            PlaceholderScreen(
+                title = strings.donateTitle,
+                message = strings.donateBody,
+                icon = SeccoDestination.Donate.icon
+            )
+        }
+        composable(SeccoDestination.TikTokLive.route) {
+            PlaceholderScreen(
+                title = strings.tiktokTitle,
+                message = strings.tiktokBody,
+                icon = SeccoDestination.TikTokLive.icon
+            )
+        }
+        composable(SeccoDestination.DelChunk.route) {
+            PlaceholderScreen(
+                title = strings.delchunkTitle,
+                message = strings.delchunkBody,
+                icon = SeccoDestination.DelChunk.icon
+            )
+        }
+        composable(SeccoDestination.ChunkBase.route) {
+            PlaceholderScreen(
+                title = strings.chunkbaseTitle,
+                message = strings.chunkbaseBody,
+                icon = SeccoDestination.ChunkBase.icon
+            )
+        }
         composable(SeccoDestination.Settings.route) {
             SettingsScreen(
                 settings = settings,
