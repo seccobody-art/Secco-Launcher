@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.secco.launcher.core.accounts.MinecraftAccount
 import com.secco.launcher.core.settings.AppLanguage
 import com.secco.launcher.core.settings.GlassIntensity
 import com.secco.launcher.core.settings.SeccoSettings
@@ -59,10 +60,15 @@ import kotlinx.coroutines.launch
 @Composable
 fun SeccoApp(
     settings: SeccoSettings,
+    accounts: List<MinecraftAccount>,
+    activeAccountId: String?,
     onThemeChange: (ThemePreset) -> Unit,
     onAccentChange: (Int?) -> Unit,
     onGlassChange: (GlassIntensity) -> Unit,
-    onLanguageChange: (AppLanguage) -> Unit
+    onLanguageChange: (AppLanguage) -> Unit,
+    onAddOfflineAccount: (String) -> Unit,
+    onSelectAccount: (String) -> Unit,
+    onRemoveAccount: (String) -> Unit
 ) {
     val strings = LocalSeccoStrings.current
     val navController = rememberNavController()
@@ -107,10 +113,15 @@ fun SeccoApp(
                         SeccoNavHost(
                             navController = navController,
                             settings = settings,
+                            accounts = accounts,
+                            activeAccountId = activeAccountId,
                             onThemeChange = onThemeChange,
                             onAccentChange = onAccentChange,
                             onGlassChange = onGlassChange,
                             onLanguageChange = onLanguageChange,
+                            onAddOfflineAccount = onAddOfflineAccount,
+                            onSelectAccount = onSelectAccount,
+                            onRemoveAccount = onRemoveAccount,
                             modifier = Modifier
                                 .weight(1f)
                                 .fillMaxHeight()
@@ -146,10 +157,15 @@ fun SeccoApp(
                             SeccoNavHost(
                                 navController = navController,
                                 settings = settings,
+                                accounts = accounts,
+                                activeAccountId = activeAccountId,
                                 onThemeChange = onThemeChange,
                                 onAccentChange = onAccentChange,
                                 onGlassChange = onGlassChange,
                                 onLanguageChange = onLanguageChange,
+                                onAddOfflineAccount = onAddOfflineAccount,
+                                onSelectAccount = onSelectAccount,
+                                onRemoveAccount = onRemoveAccount,
                                 modifier = Modifier
                                     .weight(1f)
                                     .fillMaxWidth()
