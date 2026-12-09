@@ -271,4 +271,30 @@ private fun AccountRowContent(
             Text(
                 text = account.username.take(1).uppercase(),
                 style = MaterialTheme.typography.titleMedium,
-   
+                   color = Color.White
+            )
+        }
+        Spacer(Modifier.width(12.dp))
+        Column {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = account.username,
+                    style = MaterialTheme.typography.titleMedium
+                )
+                if (showActiveBadge) {
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = strings.activeBadge,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = SeccoAccent
+                    )
+                }
+            }
+            Text(
+                text = typeLabel + "  •  " + account.uuid.toString().take(8),
+                style = MaterialTheme.typography.labelSmall,
+                color = SeccoOnSurfaceMuted
+            )
+        }
+    }
+}
