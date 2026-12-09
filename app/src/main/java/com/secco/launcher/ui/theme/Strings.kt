@@ -158,7 +158,7 @@ data class SeccoStrings(
     val notReadyToast: String,
 
     // Sürümler ekranı
-    val versionsSearchHintval: String,
+    val versionsSearchHint: String,
     val versionsFilterAll: String,
     val versionsFilterRelease: String,
     val versionsFilterSnapshot: String,
