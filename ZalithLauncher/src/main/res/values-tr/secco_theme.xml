@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="secco_palette_default">Secco Varsayılan</string>
+    <string name="secco_palette_volcanic">Secco Volkanik</string>
+    <string name="secco_palette_title">Renk paleti</string>
+    <string name="secco_palette_summary">Secco panellerinin vurgu renkleri</string>
+    <string name="secco_liquid_glass_title">Liquid Glass</string>
+    <string name="secco_liquid_glass_summary">Paneller, düğmeler ve kenar çubuğunda cam efekti. Düşük performanslı telefonlarda kapatmak daha iyi olabilir.</string>
+</resources>
