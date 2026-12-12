@@ -78,6 +78,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.movtery.zalithlauncher.R
+import com.movtery.zalithlauncher.ui.theme.seccoGlass
 import com.movtery.zalithlauncher.coroutine.TaskSystem
 import com.movtery.zalithlauncher.filemanager.FileManagerLauncher
 import com.movtery.zalithlauncher.game.account.AccountsManager
@@ -556,10 +557,12 @@ private fun SeccoRail(
     onLongPress: (RailFeature) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Surface(
-        modifier = modifier.width(96.dp),
+        Surface(
+        modifier = modifier
+            .width(96.dp)
+            .seccoGlass(RoundedCornerShape(28.dp), tint = Color(0x80000000)),
         shape = RoundedCornerShape(28.dp),
-        color = Color(0xB3000000)
+        color = Color.Transparent
     ) {
         Column(
             modifier = Modifier
@@ -669,8 +672,9 @@ private fun ProfileChip(
 ) {
     Surface(
         onClick = onClick,
+        modifier = Modifier.seccoGlass(CircleShape),
         shape = CircleShape,
-        color = Color.White.copy(alpha = 0.10f)
+        color = Color.Transparent
     ) {
         Row(
             modifier = Modifier.padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
@@ -711,9 +715,9 @@ private fun TaskChip(
 ) {
     Surface(
         onClick = onClick,
-        modifier = modifier,
+        modifier = modifier.seccoGlass(CircleShape),
         shape = CircleShape,
-        color = Color.White.copy(alpha = 0.10f)
+        color = Color.Transparent
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
@@ -742,9 +746,9 @@ private fun InfoChip(
 ) {
     Surface(
         onClick = onClick,
-        modifier = modifier,
+        modifier = modifier.seccoGlass(CircleShape),
         shape = CircleShape,
-        color = Color.White.copy(alpha = 0.10f)
+        color = Color.Transparent
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
