@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="secco_palette_default">Secco Default</string>
+    <string name="secco_palette_volcanic">Secco Volcanic</string>
+    <string name="secco_palette_title">Color palette</string>
+    <string name="secco_palette_summary">Accent colors of the Secco panels</string>
+    <string name="secco_liquid_glass_title">Liquid Glass</string>
+    <string name="secco_liquid_glass_summary">Glass effect on panels, buttons and the sidebar. Turn it off for better performance on low-end phones.</string>
+</resources>
