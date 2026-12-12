@@ -673,9 +673,12 @@ fun ZalithLauncherTheme(
         }
     }
 
-    CompositionLocalProvider(
+    
+        CompositionLocalProvider(
         LocalBackgroundViewModel provides backgroundViewModel,
-        LocalFestivals provides festivals
+        LocalFestivals provides festivals,
+        LocalSeccoPalette provides AllSettings.launcherSeccoPalette.state.toPalette(),
+        LocalSeccoLiquidGlass provides AllSettings.launcherLiquidGlass.state
     ) {
         MaterialExpressiveTheme(
             colorScheme = currentDisplayScheme,
