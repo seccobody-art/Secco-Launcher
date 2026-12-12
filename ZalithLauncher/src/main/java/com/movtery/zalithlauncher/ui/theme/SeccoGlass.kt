@@ -17,6 +17,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
+import com.movtery.zalithlauncher.setting.enums.SeccoPaletteType
 
 /** Colors used by the Secco glass panels. */
 @Immutable
@@ -95,4 +96,9 @@ fun Modifier.seccoGlass(
             .background(palette.flat, shape)
             .border(width = 0.5.dp, color = palette.borderEnd, shape = shape)
     }
+}
+/** Turns the saved palette setting into its colors. */
+fun SeccoPaletteType.toPalette(): SeccoGlassPalette = when (this) {
+    SeccoPaletteType.DEFAULT -> SeccoPalettes.Default
+    SeccoPaletteType.VOLCANIC -> SeccoPalettes.Volcanic
 }
