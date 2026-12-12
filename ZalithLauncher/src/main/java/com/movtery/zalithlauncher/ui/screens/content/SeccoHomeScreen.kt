@@ -481,17 +481,7 @@ fun SeccoHomeScreen(
                     onClick = { showCredits = true }
                 )
 
-                //Always visible notice required by the Zalith Launcher 2 license
-                Text(
-                    text = stringResource(R.string.secco_unofficial_notice),
-                    color = Color.White.copy(alpha = 0.45f),
-                    fontSize = 10.sp,
-                    textAlign = TextAlign.Center,
-                    maxLines = 2,
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .widthIn(max = 260.dp)
-                )
+                
             }
         }
 
