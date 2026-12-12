@@ -40,6 +40,7 @@ import com.movtery.zalithlauncher.setting.enums.MirrorSourceType
 import com.movtery.zalithlauncher.setting.enums.MouseControlMode
 import com.movtery.zalithlauncher.setting.enums.MouseTouchBlockMode
 import com.movtery.zalithlauncher.setting.enums.ResolutionRule
+import com.movtery.zalithlauncher.setting.enums.SeccoPaletteType
 import com.movtery.zalithlauncher.ui.control.HotbarRule
 import com.movtery.zalithlauncher.ui.control.gamepad.JoystickMode
 import com.movtery.zalithlauncher.ui.control.mouse.CENTER_HOTSPOT
@@ -407,6 +408,15 @@ object AllSettings : SettingsRegistry() {
      * Corner roundness of cards, buttons and dialogs
      */
     val launcherCornerStyle = enumSetting("launcherCornerStyle", CornerStyle.ROUND)
+        /**
+     * Liquid Glass look of the launcher panels
+     */
+    val launcherLiquidGlass = boolSetting("launcherLiquidGlass", true)
+
+    /**
+     * Secco color palette of the glass panels
+     */
+    val launcherSeccoPalette = enumSetting("launcherSeccoPalette", SeccoPaletteType.DEFAULT)
 
     /**
      * Streamer mode: hides account names on the home screen
