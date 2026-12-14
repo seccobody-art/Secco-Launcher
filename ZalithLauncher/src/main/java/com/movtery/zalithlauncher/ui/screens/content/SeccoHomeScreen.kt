@@ -79,6 +79,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.movtery.zalithlauncher.R
 import com.movtery.zalithlauncher.ui.theme.seccoGlass
+import com.movtery.zalithlauncher.ui.theme.seccoAccentFill
 import com.movtery.zalithlauncher.ui.theme.LocalSeccoPalette
 import com.movtery.zalithlauncher.coroutine.TaskSystem
 import com.movtery.zalithlauncher.filemanager.FileManagerLauncher
@@ -424,8 +425,10 @@ fun SeccoHomeScreen(
                                 if (validVersion != null) onLaunchGame(validVersion)
                                 else backStackViewModel.navigateToDownload()
                             },
+                            modifier = Modifier.seccoAccentFill(CircleShape),
                             shape = CircleShape,
                             colors = ButtonDefaults.buttonColors(
+                                containerColor = Color.Transparent,
                                 containerColor = SeccoAccent,
                                 contentColor = Color.White
                             ),
@@ -448,9 +451,10 @@ fun SeccoHomeScreen(
                             onClick = {
                                 if (validVersion != null) navigateToVersions(validVersion) else toVersionManage()
                             },
+                            modifier = Modifier.seccoGlass(CircleShape),
                             shape = CircleShape,
                             colors = ButtonDefaults.filledTonalButtonColors(
-                                containerColor = SeccoAccent.copy(alpha = 0.45f),
+                                containerColor = Color.Transparent,
                                 contentColor = Color.White
                             ),
                             contentPadding = PaddingValues(horizontal = 24.dp, vertical = 14.dp)
