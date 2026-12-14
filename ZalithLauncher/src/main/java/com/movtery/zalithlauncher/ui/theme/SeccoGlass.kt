@@ -111,12 +111,3 @@ fun Modifier.seccoAccentFill(shape: Shape): Modifier {
         shape = shape
     )
 }
-/** Accent gradient fill for the main action buttons. */
-@Composable
-fun Modifier.seccoAccentFill(shape: Shape): Modifier {
-    val palette = LocalSeccoPalette.current
-    return this.background(
-        brush = Brush.horizontalGradient(listOf(palette.accentStart, palette.accentEnd)),
-        shape = shape
-    )
-}
