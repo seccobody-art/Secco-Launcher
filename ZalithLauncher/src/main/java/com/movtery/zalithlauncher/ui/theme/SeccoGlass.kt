@@ -102,3 +102,12 @@ fun SeccoPaletteType.toPalette(): SeccoGlassPalette = when (this) {
     SeccoPaletteType.DEFAULT -> SeccoPalettes.Default
     SeccoPaletteType.VOLCANIC -> SeccoPalettes.Volcanic
 }
+/** Accent gradient fill for the main action buttons. */
+@Composable
+fun Modifier.seccoAccentFill(shape: Shape): Modifier {
+    val palette = LocalSeccoPalette.current
+    return this.background(
+        brush = Brush.horizontalGradient(listOf(palette.accentStart, palette.accentEnd)),
+        shape = shape
+    )
+}
