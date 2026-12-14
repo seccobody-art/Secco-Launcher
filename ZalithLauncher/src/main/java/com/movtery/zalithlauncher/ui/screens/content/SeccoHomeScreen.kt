@@ -24,7 +24,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -32,6 +31,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -78,9 +78,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.movtery.zalithlauncher.R
-import com.movtery.zalithlauncher.ui.theme.seccoGlass
-import com.movtery.zalithlauncher.ui.theme.seccoAccentFill
-import com.movtery.zalithlauncher.ui.theme.LocalSeccoPalette
 import com.movtery.zalithlauncher.coroutine.TaskSystem
 import com.movtery.zalithlauncher.filemanager.FileManagerLauncher
 import com.movtery.zalithlauncher.game.account.AccountsManager
@@ -95,12 +92,15 @@ import com.movtery.zalithlauncher.ui.components.PixelText
 import com.movtery.zalithlauncher.ui.components.WorldBackupDialog
 import com.movtery.zalithlauncher.ui.screens.NestedNavKey
 import com.movtery.zalithlauncher.ui.screens.NormalNavKey
+import com.movtery.zalithlauncher.ui.theme.LocalSeccoPalette
+import com.movtery.zalithlauncher.ui.theme.seccoAccentFill
+import com.movtery.zalithlauncher.ui.theme.seccoGlass
 import com.movtery.zalithlauncher.viewmodel.ScreenBackStackViewModel
 import kotlinx.coroutines.delay
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 
-/** Brand purple used for the main buttons and the selected rail icon */
+/** Main accent color, follows the selected Secco palette */
 private val SeccoAccent: Color
     @Composable get() = LocalSeccoPalette.current.accentStart
 
@@ -429,7 +429,6 @@ fun SeccoHomeScreen(
                             shape = CircleShape,
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = Color.Transparent,
-                                containerColor = SeccoAccent,
                                 contentColor = Color.White
                             ),
                             contentPadding = PaddingValues(horizontal = 28.dp, vertical = 14.dp)
@@ -480,15 +479,14 @@ fun SeccoHomeScreen(
                     text = stringResource(RailFeature.SERVERS.label),
                     onClick = { comingSoon = RailFeature.SERVERS }
                 )
-                                //Bottom right: credits button
+
+                //Bottom right: credits button
                 InfoChip(
                     modifier = Modifier.align(Alignment.BottomEnd),
                     icon = R.drawable.ic_group_filled,
                     text = stringResource(R.string.secco_credits_button),
                     onClick = { showCredits = true }
                 )
-
-                
             }
         }
 
@@ -529,7 +527,8 @@ fun SeccoHomeScreen(
                 onDismiss = { showBackup = false }
             )
         }
-                if (showCredits) {
+
+        if (showCredits) {
             AlertDialog(
                 onDismissRequest = { showCredits = false },
                 title = { Text(stringResource(R.string.secco_credits_title)) },
@@ -544,7 +543,7 @@ fun SeccoHomeScreen(
                     }
                 }
             )
-                }
+        }
     }
 }
 
@@ -563,7 +562,7 @@ private fun SeccoRail(
     onLongPress: (RailFeature) -> Unit,
     modifier: Modifier = Modifier
 ) {
-        Surface(
+    Surface(
         modifier = modifier
             .width(96.dp)
             .seccoGlass(RoundedCornerShape(28.dp), tint = Color(0x80000000)),
