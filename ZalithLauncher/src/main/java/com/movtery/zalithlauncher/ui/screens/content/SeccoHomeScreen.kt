@@ -79,6 +79,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.movtery.zalithlauncher.R
 import com.movtery.zalithlauncher.ui.theme.seccoGlass
+import com.movtery.zalithlauncher.ui.theme.LocalSeccoPalette
 import com.movtery.zalithlauncher.coroutine.TaskSystem
 import com.movtery.zalithlauncher.filemanager.FileManagerLauncher
 import com.movtery.zalithlauncher.game.account.AccountsManager
@@ -99,7 +100,8 @@ import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 
 /** Brand purple used for the main buttons and the selected rail icon */
-private val SeccoAccent = Color(0xFF7C5CE6)
+private val SeccoAccent: Color
+    @Composable get() = LocalSeccoPalette.current.accentStart
 
 /** Optional social links. A button is only shown when its link is not empty. */
 private object SeccoLinks {
