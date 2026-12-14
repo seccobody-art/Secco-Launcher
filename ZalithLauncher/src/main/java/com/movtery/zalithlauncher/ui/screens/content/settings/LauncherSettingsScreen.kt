@@ -81,6 +81,7 @@ import com.movtery.zalithlauncher.setting.enums.BackgroundBlur
 import com.movtery.zalithlauncher.setting.enums.CornerStyle
 import com.movtery.zalithlauncher.setting.enums.DarkMode
 import com.movtery.zalithlauncher.setting.enums.MirrorSourceType
+import com.movtery.zalithlauncher.setting.enums.SeccoPaletteType
 import com.movtery.zalithlauncher.setting.enums.applyLanguage
 import com.movtery.zalithlauncher.setting.unit.floatRange
 import com.movtery.zalithlauncher.ui.androidText
@@ -111,6 +112,7 @@ import com.movtery.zalithlauncher.ui.screens.content.settings.layouts.SettingsCa
 import com.movtery.zalithlauncher.ui.screens.content.settings.layouts.SwitchSettingsCard
 import com.movtery.zalithlauncher.ui.systemLocaleStringResource
 import com.movtery.zalithlauncher.ui.theme.ColorThemeType
+import com.movtery.zalithlauncher.ui.theme.toPalette
 import com.movtery.zalithlauncher.ui.theme.cardColor
 import com.movtery.zalithlauncher.ui.theme.onCardColor
 import com.movtery.zalithlauncher.utils.file.shareFile
@@ -192,13 +194,27 @@ fun LauncherSettingsScreen(
                         }
                     )
 
-                    ListSettingsCard(
+                                        ListSettingsCard(
                         modifier = Modifier.fillMaxWidth(),
                         position = CardPosition.Middle,
-                        unit = AllSettings.launcherDarkMode,
-                        items = DarkMode.entries,
-                        title = stringResource(R.string.settings_launcher_dark_mode_title),
-                        getItemText = { stringResource(it.textRes) }
+                        unit = AllSettings.launcherSeccoPalette,
+                        items = SeccoPaletteType.entries,
+                        title = stringResource(R.string.secco_palette_title),
+                        summary = stringResource(R.string.secco_palette_summary),
+                        getItemText = { stringResource(it.textRes) },
+                        onValueChange = { palette ->
+                            //The chosen palette also becomes the main theme color of the whole launcher
+                            AllSettings.launcherCustomColor.save(palette.toPalette().accentStart.toArgb())
+                            AllSettings.launcherColorTheme.save(ColorThemeType.CUSTOM)
+                        }
+                    )
+
+                    SwitchSettingsCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        position = CardPosition.Middle,
+                        unit = AllSettings.launcherLiquidGlass,
+                        title = stringResource(R.string.secco_liquid_glass_title),
+                        summary = stringResource(R.string.secco_liquid_glass_summary)
                     )
 
                     ListSettingsCard(
