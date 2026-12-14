@@ -34,7 +34,7 @@ class SeccoGlassPalette(
 object SeccoPalettes {
     /** Secco Default: violet, matches the logo. */
     val Default = SeccoGlassPalette(
-        accentStart = Color(0xFF6D4AE6),
+        accentStart = Color(0xFF7C5CE6),
         accentEnd = Color(0xFFB57CFF),
         glassTop = Color(0x2EFFFFFF),
         glassBottom = Color(0x14FFFFFF),
