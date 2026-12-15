@@ -227,7 +227,7 @@ class MainActivity : BaseAppCompatActivity() {
         //检查更新
         if (!isImporting && launcherUpgradeViewModel.operation == LauncherUpgradeOperation.None) {
             lifecycleScope.launch {
-                launcherUpgradeViewModel.checkOnAppStart()
+                //launcherUpgradeViewModel.checkOnAppStart()
             }
         }
 
