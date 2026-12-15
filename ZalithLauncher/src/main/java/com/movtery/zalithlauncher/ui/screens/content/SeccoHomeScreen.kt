@@ -143,16 +143,16 @@ private enum class RailFeature(
     SERVERS(R.drawable.ic_public, R.string.secco_rail_servers, R.string.secco_rail_servers_desc)
 }
 
+/** Only features that really work are shown in the rail. The rest stay hidden until they are built. */
 private val RAIL_GROUPS: List<List<RailFeature>> = listOf(
     listOf(RailFeature.PROFILE, RailFeature.HOME),
-    listOf(RailFeature.P2P, RailFeature.CHAT, RailFeature.VOICE, RailFeature.SCREEN, RailFeature.QUESTS),
+    listOf(RailFeature.P2P),
     listOf(
         RailFeature.BACKGROUND, RailFeature.SKINS, RailFeature.MODPACKS,
         RailFeature.ADVANCED, RailFeature.OPTIMIZE, RailFeature.CRASH
     ),
     listOf(
-        RailFeature.WEATHER, RailFeature.BACKUP, RailFeature.ACCOUNTS, RailFeature.MODSCAN,
-        RailFeature.STREAMER, RailFeature.MODERATION, RailFeature.HISTORY
+        RailFeature.BACKUP, RailFeature.ACCOUNTS, RailFeature.STREAMER
     )
 )
 
@@ -271,7 +271,7 @@ fun SeccoHomeScreen(
                 )
             }
 
-            //Left icon rail with every feature
+            //Left icon rail with every working feature
             SeccoRail(
                 modifier = Modifier
                     .align(Alignment.TopStart)
@@ -343,8 +343,9 @@ fun SeccoHomeScreen(
                     Box {
                         Surface(
                             onClick = { versionMenu = true },
+                            modifier = Modifier.seccoGlass(CircleShape),
                             shape = CircleShape,
-                            color = Color.White.copy(alpha = 0.10f)
+                            color = Color.Transparent
                         ) {
                             Row(
                                 modifier = Modifier.padding(start = 12.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
@@ -471,14 +472,6 @@ fun SeccoHomeScreen(
                         }
                     }
                 }
-
-                //Bottom left: server list
-                InfoChip(
-                    modifier = Modifier.align(Alignment.BottomStart),
-                    icon = RailFeature.SERVERS.icon,
-                    text = stringResource(RailFeature.SERVERS.label),
-                    onClick = { comingSoon = RailFeature.SERVERS }
-                )
 
                 //Bottom right: credits button
                 InfoChip(
