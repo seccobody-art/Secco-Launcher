@@ -657,7 +657,7 @@ private val KEYCODE_TO_EVENT: Map<Int, String> = buildMap {
     put(336, "GLFW_KEY_KP_EQUAL")
     put(340, "GLFW_KEY_LEFT_SHIFT")
     put(341, "GLFW_KEY_LEFT_CONTROL")
-    put(342, "GLFW_KEY_ALT")
+    put(342, "GLFW_KEY_LEFT_ALT")
     put(343, "GLFW_KEY_LEFT_SUPER")
     put(344, "GLFW_KEY_RIGHT_SHIFT")
     put(345, "GLFW_KEY_RIGHT_CONTROL")
