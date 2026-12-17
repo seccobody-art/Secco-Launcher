@@ -301,6 +301,7 @@ class GameLaunchFlow(scope: CoroutineScope) {
         val modsDir = VersionFolders.MOD.getDir(version.getGameDir())
         val mods = AllModReader(modsDir).readAllLocals()
         version.fpeEmulatorModDetected = detectFpeEmulatorMods(mods)
+        version.vulkanModDetected = mods.any { it.id.equals("vulkanmod", ignoreCase = true) && it.file.isEnabled() }
 
         if (mods.any { it.id == "touchcontroller" && it.file.isEnabled() }) {
             version.enableTouchProxy = true

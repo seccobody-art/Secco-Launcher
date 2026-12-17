@@ -126,6 +126,11 @@ class GameHandler(
                 else -> set(graphicsOption, graphicsApi.option)
             }
 
+            if (version.vulkanModDetected) {
+                // VulkanMod 的菜单模糊会导致 Minecraft 的按钮和文字消失，关闭菜单背景模糊
+                set("menuBackgroundBlurriness", "0")
+            }
+
             loadLanguage(version.getVersionInfo()!!.minecraftVersion)
             save()
         }
