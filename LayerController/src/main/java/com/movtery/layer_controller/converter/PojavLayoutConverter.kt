@@ -506,8 +506,7 @@ private fun evaluateLength(expression: String, buttonWidthDp: Float, buttonHeigh
         "preferred_scale" to LEGACY_PREFERRED_SCALE
     )
     val replaced = VARIABLE_PATTERN.replace(expression) { match ->
-        val value = variables[match.groupValues[1]] ?: return Double.NaN
-        value.toString()
+        variables[match.groupValues[1]]?.toString() ?: "NaN"
     }
     return runCatching { FormulaParser(replaced).parse() }.getOrDefault(Double.NaN)
 }
