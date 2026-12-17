@@ -19,6 +19,7 @@
 package com.movtery.zalithlauncher.ui.components
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -36,7 +37,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
 import com.movtery.zalithlauncher.setting.AllSettings
 import com.movtery.zalithlauncher.ui.screens.content.elements.backgroundGlass
-import com.movtery.zalithlauncher.ui.theme.cardColor
+import com.movtery.zalithlauncher.ui.theme.SeccoGlassCard
 import com.movtery.zalithlauncher.ui.theme.cardTitleColor
 import com.movtery.zalithlauncher.ui.theme.onCardColor
 
@@ -51,23 +52,31 @@ private fun flatCardElevation() = CardDefaults.cardElevation(
 )
 
 /**
- * 背景卡片组件，
- * 使用方式与原本的[Card]无异，但[BackgroundCard]配置了更舒适的背景颜色
+ * Background card. Used like the normal [Card].
+ *
+ * Secco: when no [colors] are given, the card gets the Secco glass look.
+ * When a screen passes its own [colors], the card behaves exactly like before.
  */
 @Composable
 fun BackgroundCard(
     modifier: Modifier = Modifier,
     influencedByBackground: Boolean = true,
     shape: Shape = CardDefaults.shape,
-    colors: CardColors = CardDefaults.cardColors(
-        containerColor = cardColor(influencedByBackground),
-        contentColor = onCardColor()
-    ),
+    colors: CardColors? = null,
     elevation: CardElevation = flatCardElevation(),
     blur: Int = AllSettings.backgroundBlur.state,
     border: BorderStroke? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
+    if (colors == null) {
+        SeccoGlassCard(
+            modifier = if (border != null) modifier.border(border, shape) else modifier,
+            shape = shape,
+            content = content
+        )
+        return
+    }
+
     Card(
         modifier = modifier,
         shape = shape,
@@ -83,19 +92,17 @@ fun BackgroundCard(
 }
 
 /**
- * 背景卡片组件，
- * 使用方式与原本的[Card]无异，但[BackgroundCard]配置了更舒适的背景颜色
+ * Background card with a click action. Used like the normal [Card].
+ *
+ * Secco: when no [colors] are given, the card gets the Secco glass look.
+ * When a screen passes its own [colors], the card behaves exactly like before.
  */
 @Composable
 fun BackgroundCard(
     modifier: Modifier = Modifier,
     influencedByBackground: Boolean = true,
     shape: Shape = CardDefaults.shape,
-    colors: CardColors = CardDefaults.cardColors(
-        containerColor = cardColor(influencedByBackground),
-        contentColor = onCardColor(),
-        disabledContainerColor = cardColor(influencedByBackground)
-    ),
+    colors: CardColors? = null,
     elevation: CardElevation = flatCardElevation(),
     blur: Int = AllSettings.backgroundBlur.state,
     border: BorderStroke? = null,
@@ -103,6 +110,17 @@ fun BackgroundCard(
     enabled: Boolean = true,
     content: @Composable @UiComposable ColumnScope.() -> Unit
 ) {
+    if (colors == null) {
+        SeccoGlassCard(
+            modifier = if (border != null) modifier.border(border, shape) else modifier,
+            shape = shape,
+            onClick = onClick,
+            enabled = enabled,
+            content = content
+        )
+        return
+    }
+
     Card(
         modifier = modifier,
         shape = shape,
@@ -120,8 +138,8 @@ fun BackgroundCard(
 }
 
 /**
- * 适合在背景卡片组件顶部使用的标题栏Layout
- * @param alpha 组件背景颜色不透明度
+ * Title bar layout for the top of a background card.
+ * @param alpha opacity of the background color
  */
 @Composable
 fun CardTitleLayout(
