@@ -27,6 +27,7 @@ Secco Launcher keeps every feature of Zalith Launcher 2 and adds:
 - **Files button:** a new "Files" item in the in-game menu.
 - **Streamer Mode:** hides private information on screen while you stream.
 - **Turkish translation:** all new texts are translated to Turkish.
+- **Legacy control layout import:** import a control layout made for Zalith Launcher 1, Mojo Launcher or PojavLauncher. The launcher detects it and converts it to the new format. Button names, key bindings, sizes and relative positions are kept. Drawers become a button that opens a hidden layer.
 - **Quiet start:** the update check, the sponsor popup and legal data collection are turned off. Festival effects are off by default.
 
 ## 📝 Short description for the CurseForge API application

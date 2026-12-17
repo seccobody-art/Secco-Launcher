@@ -27,6 +27,7 @@ Secco Launcher, Zalith Launcher 2'nin tüm özelliklerini korur ve şunları ekl
 - **Files düğmesi:** Oyun içi menüde yeni bir "Files" öğesi.
 - **Streamer Modu:** Yayın sırasında ekrandaki özel bilgileri gizler.
 - **Türkçe çeviri:** Bütün yeni metinler Türkçeye çevrildi.
+- **Eski kontrol layoutu içe aktarma:** Zalith Launcher 1, Mojo Launcher veya PojavLauncher için yapılmış bir kontrol layoutunu içe aktar. Başlatıcı dosyayı tanır ve yeni biçime çevirir. Buton adları, tuş atamaları, boyutlar ve göreli konumlar korunur. Drawer grupları, gizli bir katmanı açan bir butona dönüşür.
 - **Sessiz başlangıç:** Güncelleme kontrolü, sponsor penceresi ve yasal veri toplama kapalı. Festival efektleri varsayılan olarak kapalı.
 
 ## 📝 CurseForge API başvurusu için kısa açıklama
