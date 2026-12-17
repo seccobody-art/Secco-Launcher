@@ -88,6 +88,10 @@ class Version(
      * 是否检测到自实现 FPE 模拟的模组
      */
     var fpeEmulatorModDetected: Boolean = false,
+    /**
+     * 是否检测到已启用的 VulkanMod 模组
+     */
+    var vulkanModDetected: Boolean = false,
 ): Parcelable {
     /**
      * 当前版本是否被置顶
