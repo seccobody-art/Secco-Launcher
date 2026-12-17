@@ -9,10 +9,15 @@ package com.movtery.zalithlauncher.ui.theme
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -58,7 +63,7 @@ object SeccoPalettes {
 /** The palette currently used by the glass panels. */
 val LocalSeccoPalette = staticCompositionLocalOf { SeccoPalettes.Default }
 
-/** Liquid Glass on/off. Will be connected to a setting in the next step. */
+/** Liquid Glass on/off, connected to a setting in the launcher settings. */
 val LocalSeccoLiquidGlass = staticCompositionLocalOf { true }
 
 /**
@@ -97,11 +102,13 @@ fun Modifier.seccoGlass(
             .border(width = 0.5.dp, color = palette.borderEnd, shape = shape)
     }
 }
+
 /** Turns the saved palette setting into its colors. */
 fun SeccoPaletteType.toPalette(): SeccoGlassPalette = when (this) {
     SeccoPaletteType.DEFAULT -> SeccoPalettes.Default
     SeccoPaletteType.VOLCANIC -> SeccoPalettes.Volcanic
 }
+
 /** Accent gradient fill for the main action buttons. */
 @Composable
 fun Modifier.seccoAccentFill(shape: Shape): Modifier {
@@ -110,4 +117,43 @@ fun Modifier.seccoAccentFill(shape: Shape): Modifier {
         brush = Brush.horizontalGradient(listOf(palette.accentStart, palette.accentEnd)),
         shape = shape
     )
+}
+
+/**
+ * Glass card used by the settings pages.
+ * With [onClick] the whole card can be tapped.
+ */
+@Composable
+fun SeccoGlassCard(
+    modifier: Modifier = Modifier,
+    shape: Shape,
+    onClick: (() -> Unit)? = null,
+    enabled: Boolean = true,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    val cardModifier = modifier
+        .alpha(if (enabled) 1f else 0.5f)
+        .seccoGlass(shape)
+
+    if (onClick != null) {
+        Surface(
+            onClick = onClick,
+            enabled = enabled,
+            modifier = cardModifier,
+            shape = shape,
+            color = Color.Transparent,
+            contentColor = MaterialTheme.colorScheme.onSurface
+        ) {
+            Column(content = content)
+        }
+    } else {
+        Surface(
+            modifier = cardModifier,
+            shape = shape,
+            color = Color.Transparent,
+            contentColor = MaterialTheme.colorScheme.onSurface
+        ) {
+            Column(content = content)
+        }
+    }
 }
