@@ -48,21 +48,28 @@ import kotlin.math.roundToInt
  * (the shared "mControlDataList" format) into a Zalith Launcher 2 control layout.
  *
  * Button names, key bindings, sizes, styles and relative positions are kept.
- * Positions in the old format are formulas based on dp values, so they are evaluated
+ * Positions in the old format are formulas in pixels, so they are evaluated
  * on a reference landscape screen and stored as percentages.
  */
 
-/** Reference screen in dp, used to evaluate the old position formulas */
+/** Reference landscape screen in dp, used to evaluate the old position formulas */
 private const val REF_SCREEN_WIDTH_DP = 851f
 private const val REF_SCREEN_HEIGHT_DP = 393f
 
-/** Old layouts (before the "version" key) stored x/y and sizes in pixels of the device */
-private const val REF_LEGACY_WIDTH_PX = 1920f
-private const val REF_LEGACY_HEIGHT_PX = 1080f
-private const val REF_LEGACY_DENSITY = 2.75f
+/** Density of the reference screen. The old formulas work in pixels */
+private const val REF_DENSITY = 2.75f
+
+/** Reference screen in pixels */
+private const val REF_SCREEN_WIDTH_PX = REF_SCREEN_WIDTH_DP * REF_DENSITY
+private const val REF_SCREEN_HEIGHT_PX = REF_SCREEN_HEIGHT_DP * REF_DENSITY
+
+/** Old layouts (before the "version" key) stored x/y and sizes in pixels of a 1920x1080 screen */
+private const val LEGACY_WIDTH_PX = 1920f
+private const val LEGACY_HEIGHT_PX = 1080f
+private const val LEGACY_DENSITY = 2.75f
 
 /** Pojav margin distance between buttons, in dp */
-private const val LEGACY_MARGIN_DP = 12f
+private const val LEGACY_MARGIN_DP = 2f
 
 /** Pojav button scale preference, 100 = 100% */
 private const val LEGACY_PREFERRED_SCALE = 100.0
@@ -107,7 +114,8 @@ fun convertPojavLayout(jsonString: String): ControlLayout {
     }
     val root = layoutJson.parseToJsonElement(jsonString) as JsonObject
 
-    val state = ConversionState()
+    val scaledAt = root.doubleOrNull("scaledAt")?.takeIf { it > 0.0 } ?: 100.0
+    val state = ConversionState(scale = 100.0 / scaledAt)
 
     val joysticks = root.objects("mJoystickDataList").mapNotNull { state.convertJoystick(it) }
     val normalButtons = root.objects("mControlDataList").mapNotNull { state.convertButton(it) }.toMutableList()
@@ -169,7 +177,7 @@ private data class DrawerResult(
 /**
  * Keeps the style list while converting buttons and gives every widget its new UUID.
  */
-private class ConversionState {
+private class ConversionState(private val scale: Double) {
     val styles = mutableListOf<ButtonStyle>()
     private val styleIds = mutableMapOf<StyleKey, String>()
 
@@ -219,7 +227,7 @@ private class ConversionState {
     }
 
     fun convertButton(item: JsonObject): NormalData? {
-        val data = parseButtonData(item) ?: return null
+        val data = parseButtonData(item, scale) ?: return null
         return data.toNormalData(
             styleId = styleIdFor(data),
             extraEvents = emptyList()
@@ -227,7 +235,7 @@ private class ConversionState {
     }
 
     fun convertJoystick(item: JsonObject): JoystickData? {
-        val data = parseButtonData(item) ?: return null
+        val data = parseButtonData(item, scale) ?: return null
         val size = maxOf(data.widthDp, data.heightDp).coerceAtLeast(MIN_JOYSTICK_SIZE_DP)
         return JoystickData(
             uuid = getAButtonUUID(),
@@ -244,7 +252,7 @@ private class ConversionState {
 
     fun convertDrawer(item: JsonObject): DrawerResult? {
         val properties = item["properties"] as? JsonObject ?: return null
-        val drawer = parseButtonData(properties) ?: return null
+        val drawer = parseButtonData(properties, scale) ?: return null
 
         val subButtonsRaw = item.objects("buttonProperties")
         val subLayerUuid = randomUUID()
@@ -261,29 +269,45 @@ private class ConversionState {
 
         if (subButtonsRaw.isEmpty()) return DrawerResult(drawerButton, null)
 
-        val drawerPosition = drawer.position()
-        val subButtons = subButtonsRaw.mapNotNull { subItem ->
-            val sub = parseButtonData(subItem) ?: return@mapNotNull null
-            val exprX = subItem.str("dynamicX")
-            val exprY = subItem.str("dynamicY")
-            //Old sub buttons mostly use positions relative to the drawer button.
-            //Formulas with screen anchors are treated as absolute positions.
-            val absolute = listOf(exprX, exprY).any { expr ->
-                expr != null && SCREEN_ANCHORS.any { anchor -> expr.contains("\${$anchor}") }
-            }
-            if (absolute || (exprX == null && exprY == null)) {
-                sub.toNormalData(styleId = styleIdFor(sub), extraEvents = emptyList())
+        val orientation = item.str("orientation")?.uppercase() ?: "DOWN"
+        val drawerX = drawer.positionXPx()
+        val drawerY = drawer.positionYPx()
+        val marginPx = (LEGACY_MARGIN_DP * REF_DENSITY).toDouble()
+
+        val subButtons = subButtonsRaw.mapIndexedNotNull { index, subItem ->
+            val parsed = parseButtonData(subItem, scale) ?: return@mapIndexedNotNull null
+            if (orientation == "FREE") {
+                //Free drawers keep the position of every button
+                parsed.toNormalData(styleId = styleIdFor(parsed), extraEvents = emptyList())
             } else {
-                val offsetX = exprX?.let { evaluateLength(it, sub.widthDp, sub.heightDp) }?.takeIf { !it.isNaN() } ?: 0.0
-                val offsetY = exprY?.let { evaluateLength(it, sub.widthDp, sub.heightDp) }?.takeIf { !it.isNaN() } ?: 0.0
-                val baseX = drawerPosition.x / 10000.0 * REF_SCREEN_WIDTH_DP
-                val baseY = drawerPosition.y / 10000.0 * REF_SCREEN_HEIGHT_DP
-                val x = ((baseX + offsetX) / REF_SCREEN_WIDTH_DP * 10000.0).roundToInt().coerceIn(0, 10000)
-                val y = ((baseY + offsetY) / REF_SCREEN_HEIGHT_DP * 10000.0).roundToInt().coerceIn(0, 10000)
+                //Other drawers line up their buttons next to the drawer button
+                //and give them the drawer size, like the old launcher does
+                val sub = parsed.withSize(drawer.widthDp, drawer.heightDp)
+                val step = index + 1
+                val x: Double
+                val y: Double
+                when (orientation) {
+                    "RIGHT" -> {
+                        x = drawerX + (drawer.widthPx + marginPx) * step
+                        y = drawerY
+                    }
+                    "LEFT" -> {
+                        x = drawerX - (drawer.widthPx + marginPx) * step
+                        y = drawerY
+                    }
+                    "UP" -> {
+                        x = drawerX
+                        y = drawerY - (drawer.heightPx + marginPx) * step
+                    }
+                    else -> { //DOWN
+                        x = drawerX
+                        y = drawerY + (drawer.heightPx + marginPx) * step
+                    }
+                }
                 sub.toNormalData(
                     styleId = styleIdFor(sub),
                     extraEvents = emptyList(),
-                    overridePosition = ButtonPosition(x, y)
+                    overridePosition = pxToPosition(x, y, sub.widthPx, sub.heightPx)
                 )
             }
         }
@@ -299,7 +323,23 @@ private class ConversionState {
     }
 }
 
-private val SCREEN_ANCHORS = listOf("screen_width", "screen_height", "right", "bottom")
+/**
+ * Converts a top left position in pixels to the Zalith Launcher 2 percentage.
+ * The percentage is relative to the free space: screen size minus widget size.
+ */
+private fun pxToPosition(
+    xPx: Double,
+    yPx: Double,
+    widthPx: Float,
+    heightPx: Float
+): ButtonPosition {
+    val availableX = (REF_SCREEN_WIDTH_PX - widthPx).toDouble().coerceAtLeast(1.0)
+    val availableY = (REF_SCREEN_HEIGHT_PX - heightPx).toDouble().coerceAtLeast(1.0)
+    return ButtonPosition(
+        (xPx / availableX * 10000.0).roundToInt().coerceIn(0, 10000),
+        (yPx / availableY * 10000.0).roundToInt().coerceIn(0, 10000)
+    )
+}
 
 /** Data read from one legacy control entry */
 private class LegacyButtonData(
@@ -322,25 +362,68 @@ private class LegacyButtonData(
     val strokeWidth: Float,
     val cornerRadius: Float
 ) {
-    fun position(): ButtonPosition {
-        val ratioX = ratio(exprX, legacyX, REF_SCREEN_WIDTH_DP, REF_LEGACY_WIDTH_PX)
-        val ratioY = ratio(exprY, legacyY, REF_SCREEN_HEIGHT_DP, REF_LEGACY_HEIGHT_PX)
-        return ButtonPosition(
-            (ratioX * 10000.0).roundToInt().coerceIn(0, 10000),
-            (ratioY * 10000.0).roundToInt().coerceIn(0, 10000)
-        )
-    }
+    /** Button size in pixels on the reference screen */
+    val widthPx: Float get() = widthDp * REF_DENSITY
+    val heightPx: Float get() = heightDp * REF_DENSITY
 
-    private fun ratio(expr: String?, legacy: Double?, referenceDp: Float, legacyPx: Float): Double {
+    fun position(): ButtonPosition = pxToPosition(positionXPx(), positionYPx(), widthPx, heightPx)
+
+    /** Top left corner in pixels on the reference screen */
+    fun positionXPx(): Double = resolvePx(
+        expr = exprX,
+        legacy = legacyX,
+        widgetSizePx = widthPx,
+        referenceSizePx = REF_SCREEN_WIDTH_PX,
+        legacyReferencePx = LEGACY_WIDTH_PX
+    )
+
+    fun positionYPx(): Double = resolvePx(
+        expr = exprY,
+        legacy = legacyY,
+        widgetSizePx = heightPx,
+        referenceSizePx = REF_SCREEN_HEIGHT_PX,
+        legacyReferencePx = LEGACY_HEIGHT_PX
+    )
+
+    private fun resolvePx(
+        expr: String?,
+        legacy: Double?,
+        widgetSizePx: Float,
+        referenceSizePx: Float,
+        legacyReferencePx: Float
+    ): Double {
         if (!expr.isNullOrBlank()) {
-            val value = evaluateLength(expr, widthDp, heightDp)
-            if (!value.isNaN()) return value / referenceDp
+            val value = evaluateLength(expr, widthPx, heightPx)
+            if (!value.isNaN()) return value
         }
         if (legacy != null) {
-            return legacy / legacyPx
+            //Old pixel position on a 1920x1080 screen
+            return legacy / legacyReferencePx * referenceSizePx
         }
-        return 0.5
+        return 0.5 * (referenceSizePx - widgetSizePx)
     }
+
+    /** Copy with a new size, used by drawer buttons that get the drawer size */
+    fun withSize(newWidthDp: Float, newHeightDp: Float): LegacyButtonData = LegacyButtonData(
+        name = name,
+        keycodes = keycodes,
+        exprX = exprX,
+        exprY = exprY,
+        legacyX = legacyX,
+        legacyY = legacyY,
+        widthDp = newWidthDp,
+        heightDp = newHeightDp,
+        isToggle = isToggle,
+        passThruEnabled = passThruEnabled,
+        isSwipeable = isSwipeable,
+        displayInGame = displayInGame,
+        displayInMenu = displayInMenu,
+        opacity = opacity,
+        bgColor = bgColor,
+        strokeColor = strokeColor,
+        strokeWidth = strokeWidth,
+        cornerRadius = cornerRadius
+    )
 
     fun visibility(): VisibilityType = when {
         displayInGame && displayInMenu -> VisibilityType.ALWAYS
@@ -385,7 +468,7 @@ private class LegacyButtonData(
 }
 
 /** Reads one entry of the old layout */
-private fun parseButtonData(item: JsonObject): LegacyButtonData? {
+private fun parseButtonData(item: JsonObject, scale: Double): LegacyButtonData? {
     val name = item.str("name") ?: "button"
 
     //Old (v1) files use keycode, transparency, isRound and pixel sizes
@@ -402,8 +485,17 @@ private fun parseButtonData(item: JsonObject): LegacyButtonData? {
 
     val rawWidth = item.doubleOrNull("width") ?: 50.0
     val rawHeight = item.doubleOrNull("height") ?: 50.0
-    val widthDp = (if (isOldFile) rawWidth / REF_LEGACY_DENSITY else rawWidth).toFloat()
-    val heightDp = (if (isOldFile) rawHeight / REF_LEGACY_DENSITY else rawHeight).toFloat()
+    //Old files store sizes in pixels, new files store them in dp at the scaledAt size
+    val widthDp = if (isOldFile) {
+        (rawWidth / LEGACY_DENSITY).toFloat()
+    } else {
+        (rawWidth * scale).toFloat()
+    }
+    val heightDp = if (isOldFile) {
+        (rawHeight / LEGACY_DENSITY).toFloat()
+    } else {
+        (rawHeight * scale).toFloat()
+    }
 
     val opacity = item.doubleOrNull("opacity")?.toFloat()
         ?: item.doubleOrNull("transparency")?.let { ((100.0 - it) / 100.0).toFloat() }
@@ -489,33 +581,33 @@ private fun JsonObject.ints(name: String): List<Int>? =
 private val VARIABLE_PATTERN = Regex("\\$\\{([A-Za-z_][A-Za-z0-9_]*)\\}")
 
 /**
- * Evaluates an old position formula in dp on the reference screen.
+ * Evaluates an old position formula in pixels on the reference screen.
  * Returns NaN when the formula cannot be evaluated.
  */
-private fun evaluateLength(expression: String, buttonWidthDp: Float, buttonHeightDp: Float): Double {
+private fun evaluateLength(expression: String, buttonWidthPx: Float, buttonHeightPx: Float): Double {
     val variables = mapOf(
-        "screen_width" to REF_SCREEN_WIDTH_DP.toDouble(),
-        "screen_height" to REF_SCREEN_HEIGHT_DP.toDouble(),
-        "width" to buttonWidthDp.toDouble(),
-        "height" to buttonHeightDp.toDouble(),
-        "margin" to LEGACY_MARGIN_DP.toDouble(),
+        "screen_width" to REF_SCREEN_WIDTH_PX.toDouble(),
+        "screen_height" to REF_SCREEN_HEIGHT_PX.toDouble(),
+        "width" to buttonWidthPx.toDouble(),
+        "height" to buttonHeightPx.toDouble(),
+        "margin" to (LEGACY_MARGIN_DP * REF_DENSITY).toDouble(),
         "top" to 0.0,
         "left" to 0.0,
-        "right" to (REF_SCREEN_WIDTH_DP - buttonWidthDp).toDouble(),
-        "bottom" to (REF_SCREEN_HEIGHT_DP - buttonHeightDp).toDouble(),
+        "right" to (REF_SCREEN_WIDTH_PX - buttonWidthPx).toDouble(),
+        "bottom" to (REF_SCREEN_HEIGHT_PX - buttonHeightPx).toDouble(),
         "preferred_scale" to LEGACY_PREFERRED_SCALE
     )
     val replaced = VARIABLE_PATTERN.replace(expression) { match ->
         variables[match.groupValues[1]]?.toString() ?: "NaN"
     }
-    return runCatching { FormulaParser(replaced).parse() }.getOrDefault(Double.NaN)
+    return runCatching { FormulaParser(replaced, REF_DENSITY).parse() }.getOrDefault(Double.NaN)
 }
 
 /**
  * Small arithmetic parser for the old position formulas.
  * Supports + - * /, parentheses, unary minus and the px() / dp() helper functions.
  */
-private class FormulaParser(private val source: String) {
+private class FormulaParser(private val source: String, private val density: Float) {
     private var index = 0
 
     fun parse(): Double {
@@ -582,9 +674,12 @@ private class FormulaParser(private val source: String) {
                 skipSpaces()
                 if (peek() != ')') return Double.NaN
                 index++
-                //px() and dp() only convert between pixels and dp. The formula is evaluated
-                //entirely in dp, so with density 1 they are the same value
-                return if (name == "px" || name == "dp") argument else Double.NaN
+                //px() converts dp to px and dp() converts px to dp
+                return when (name) {
+                    "px" -> argument * density
+                    "dp" -> argument / density
+                    else -> Double.NaN
+                }
             }
             return Double.NaN
         }

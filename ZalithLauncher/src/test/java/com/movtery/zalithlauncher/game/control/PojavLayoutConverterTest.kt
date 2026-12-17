@@ -35,6 +35,7 @@ class PojavLayoutConverterTest {
     private val modernLayout = """
         {
           "version": 8,
+          "scaledAt": 100,
           "mControlDataList": [
             {
               "name": "Jump",
@@ -162,9 +163,10 @@ class PojavLayoutConverterTest {
         assertEquals(50f, jump.buttonSize.widthDp)
         assertEquals(50f, jump.buttonSize.heightDp)
 
-        //0.9 * 851 - 50 = 715.9 -> about 8412, 0.85 * 393 = 334.05 -> 8500
-        assertTrue(abs(jump.position.x - 8412) <= 3)
-        assertTrue(abs(jump.position.y - 8500) <= 3)
+        //(0.9 * 2340.25 - 137.5) / (2340.25 - 137.5) -> about 8938
+        //(0.85 * 1080.75) / (1080.75 - 137.5) -> about 9739
+        assertTrue(abs(jump.position.x - 8938) <= 3)
+        assertTrue(abs(jump.position.y - 9739) <= 3)
 
         val style = layout.styles.firstOrNull { it.uuid == jump.buttonStyle }
         assertNotNull(style)
@@ -185,6 +187,10 @@ class PojavLayoutConverterTest {
         assertEquals(VisibilityType.ALWAYS, keyboard.visibilityType)
         assertEquals(80f, keyboard.buttonSize.widthDp)
         assertEquals(30f, keyboard.buttonSize.heightDp)
+        //(5.5 * 3 + 220 * 2) / (2340.25 - 220) -> about 2153
+        //5.5 / (1080.75 - 82.5) -> about 55
+        assertTrue(abs(keyboard.position.x - 2153) <= 3)
+        assertTrue(abs(keyboard.position.y - 55) <= 3)
     }
 
     @Test
@@ -195,9 +201,10 @@ class PojavLayoutConverterTest {
         assertTrue(joystick.canLock)
         assertEquals(JoystickTriggerMode.TOUCH, joystick.triggerMode)
         assertEquals(VisibilityType.IN_GAME, joystick.visibilityType)
-        //0.05 * 851 = 42.55 -> about 500, 0.6 * 393 = 235.8 -> 6000
-        assertTrue(abs(joystick.position.x - 500) <= 3)
-        assertTrue(abs(joystick.position.y - 6000) <= 3)
+        //(0.05 * 2340.25) / (2340.25 - 330) -> about 582
+        //(0.6 * 1080.75) / (1080.75 - 330) -> about 8637
+        assertTrue(abs(joystick.position.x - 582) <= 3)
+        assertTrue(abs(joystick.position.y - 8637) <= 3)
     }
 
     @Test
@@ -220,9 +227,13 @@ class PojavLayoutConverterTest {
             listOf(ClickEvent(ClickEvent.Type.Key, "GLFW_KEY_F5")),
             sub.clickEvents
         )
-        //Sub button is 60 dp below the drawer at the screen center
-        assertTrue(abs(sub.position.x - 5000) <= 3)
-        assertTrue(abs(sub.position.y - 6527) <= 3)
+        //Drawer at the screen center, sub button one step below it
+        assertTrue(abs(actions.position.x - 5312) <= 3)
+        assertTrue(abs(actions.position.y - 5729) <= 3)
+        assertEquals(50f, sub.buttonSize.widthDp)
+        assertEquals(50f, sub.buttonSize.heightDp)
+        assertTrue(abs(sub.position.x - 5312) <= 3)
+        assertTrue(abs(sub.position.y - 7245) <= 3)
     }
 
     @Test
@@ -237,8 +248,10 @@ class PojavLayoutConverterTest {
             ),
             chat.clickEvents
         )
-        assertTrue(abs(chat.position.x - 5000) <= 3)
-        assertTrue(abs(chat.position.y - 5000) <= 3)
+        //x 960 px on a 1920 px wide screen -> about 5247
+        //y 540 px on a 1080 px tall screen -> about 5567
+        assertTrue(abs(chat.position.x - 5247) <= 3)
+        assertTrue(abs(chat.position.y - 5567) <= 3)
         //110 px at density 2.75
         assertEquals(40f, chat.buttonSize.widthDp)
         assertTrue(chat.isToggleable)
