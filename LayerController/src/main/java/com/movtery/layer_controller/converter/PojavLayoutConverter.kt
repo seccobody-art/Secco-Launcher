@@ -269,7 +269,7 @@ private class ConversionState {
             //Old sub buttons mostly use positions relative to the drawer button.
             //Formulas with screen anchors are treated as absolute positions.
             val absolute = listOf(exprX, exprY).any { expr ->
-                expr != null && SCREEN_ANCHORS.any { anchor -> expr.contains("${'$'}{${'$'}anchor}") }
+                expr != null && SCREEN_ANCHORS.any { anchor -> expr.contains("\${$anchor}") }
             }
             if (absolute || (exprX == null && exprY == null)) {
                 sub.toNormalData(styleId = styleIdFor(sub), extraEvents = emptyList())
@@ -486,7 +486,7 @@ private fun JsonObject.ints(name: String): List<Int>? =
 
 //Old position formula evaluation
 
-private val VARIABLE_PATTERN = Regex("\\$\\{([A-Za-z_][A-Za-z0-9_]*)\}")
+private val VARIABLE_PATTERN = Regex("\\$\\{([A-Za-z_][A-Za-z0-9_]*)\\}")
 
 /**
  * Evaluates an old position formula in dp on the reference screen.
@@ -619,10 +619,10 @@ private val KEYCODE_TO_EVENT: Map<Int, String> = buildMap {
     put(45, "GLFW_KEY_MINUS")
     put(46, "GLFW_KEY_PERIOD")
     put(47, "GLFW_KEY_SLASH")
-    for (i in 0..9) put(48 + i, "GLFW_KEY_${'$'}i")
+    for (i in 0..9) put(48 + i, "GLFW_KEY_$i")
     put(59, "GLFW_KEY_SEMICOLON")
     put(61, "GLFW_KEY_EQUAL")
-    for (i in 0..25) put(65 + i, "GLFW_KEY_${'$'}{'A' + i}")
+    for (i in 0..25) put(65 + i, "GLFW_KEY_${'A' + i}")
     put(91, "GLFW_KEY_LEFT_BRACKET")
     put(92, "GLFW_KEY_BACKSLASH")
     put(93, "GLFW_KEY_RIGHT_BRACKET")
@@ -646,8 +646,8 @@ private val KEYCODE_TO_EVENT: Map<Int, String> = buildMap {
     put(282, "GLFW_KEY_NUM_LOCK")
     put(283, "GLFW_KEY_PRINT_SCREEN")
     put(284, "GLFW_KEY_PAUSE")
-    for (i in 1..25) put(289 + i, "GLFW_KEY_F${'$'}i")
-    for (i in 0..9) put(320 + i, "GLFW_KEY_KP_${'$'}i")
+    for (i in 1..25) put(289 + i, "GLFW_KEY_F$i")
+    for (i in 0..9) put(320 + i, "GLFW_KEY_KP_$i")
     put(330, "GLFW_KEY_KP_DECIMAL")
     put(331, "GLFW_KEY_KP_DIVIDE")
     put(332, "GLFW_KEY_KP_MULTIPLY")
@@ -657,7 +657,7 @@ private val KEYCODE_TO_EVENT: Map<Int, String> = buildMap {
     put(336, "GLFW_KEY_KP_EQUAL")
     put(340, "GLFW_KEY_LEFT_SHIFT")
     put(341, "GLFW_KEY_LEFT_CONTROL")
-    put(342, "GLFW_KEY_LEFT_ALT")
+    put(342, "GLFW_KEY_ALT")
     put(343, "GLFW_KEY_LEFT_SUPER")
     put(344, "GLFW_KEY_RIGHT_SHIFT")
     put(345, "GLFW_KEY_RIGHT_CONTROL")
