@@ -19,6 +19,8 @@
 package com.movtery.zalithlauncher.game.control
 
 import android.content.Context
+import com.movtery.layer_controller.converter.convertPojavLayout
+import com.movtery.layer_controller.converter.isLegacyPojavLayout
 import com.movtery.layer_controller.layout.ControlLayout
 import com.movtery.layer_controller.layout.loadLayoutFromFile
 import com.movtery.layer_controller.layout.loadLayoutFromFileUncheck
@@ -217,7 +219,12 @@ object ControlManager {
         try {
             inputStream.use { stream ->
                 val jsonString = stream.readString()
-                val layout = loadLayoutFromString(jsonString)
+                //Zalith Launcher 1 / Mojo Launcher / PojavLauncher layouts are converted on import
+                val layout = if (isLegacyPojavLayout(jsonString)) {
+                    convertPojavLayout(jsonString)
+                } else {
+                    loadLayoutFromString(jsonString)
+                }
                 layout.saveToFile(file)
             }
             onFinished()
