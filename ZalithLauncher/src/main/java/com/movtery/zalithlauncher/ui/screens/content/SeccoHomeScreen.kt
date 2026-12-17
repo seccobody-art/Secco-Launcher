@@ -480,6 +480,16 @@ fun SeccoHomeScreen(
                     text = stringResource(R.string.secco_credits_button),
                     onClick = { showCredits = true }
                 )
+
+                //Required by GPLv3 section 7(c): show that this is an unofficial modified version
+                Text(
+                    text = stringResource(R.string.secco_unofficial_notice),
+                    color = Color.White.copy(alpha = 0.6f),
+                    style = MaterialTheme.typography.labelSmall,
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .padding(end = 96.dp)
+                )
             }
         }
 
