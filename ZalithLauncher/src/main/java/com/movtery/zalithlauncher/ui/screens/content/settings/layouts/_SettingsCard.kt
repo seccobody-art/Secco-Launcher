@@ -36,120 +36,41 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.movtery.zalithlauncher.ui.components.BackgroundCard
 import com.movtery.zalithlauncher.ui.components.TitleAndSummary
+import com.movtery.zalithlauncher.ui.theme.SeccoGlassCard
 
 /**
- * 根据卡片在UI组中的位置，选择不同的圆角形状
+ * Picks the corner shape of a card by its position inside a group of cards.
+ * Outer corners are round, the corners that touch another card are almost square.
  */
 enum class CardPosition {
-    /**
-     * 位于 UI 组的顶部
-     * ``` txt
-     *   _______
-     *  +       +
-     * |         |
-     * |         |
-     * |         |
-     *  ---------
-     * ```
-     */
+    /** Top of a group: round top corners */
     Top,
 
-    /**
-     * 位于 UI 组的顶部左侧
-     * ``` txt
-     *   ________
-     *  +        |
-     * |         |
-     * |         |
-     * |         |
-     *  ---------
-     * ```
-     */
+    /** Top left of a group */
     TopStart,
 
-    /**
-     * 位于 UI 组的顶部右侧
-     * ``` txt
-     *  ________
-     * |        +
-     * |         |
-     * |         |
-     * |         |
-     *  ---------
-     * ```
-     */
+    /** Top right of a group */
     TopEnd,
 
-    /**
-     * 位于 UI 组的中部
-     * ``` txt
-     *  _________
-     * |         |
-     * |         |
-     * |         |
-     * |         |
-     *  ---------
-     * ```
-     */
+    /** Middle of a group: all corners almost square */
     Middle,
 
-    /**
-     * 位于 UI 组的底部
-     * ``` txt
-     *  _________
-     * |         |
-     * |         |
-     * |         |
-     *  +       +
-     *   -------
-     * ```
-     */
+    /** Bottom of a group: round bottom corners */
     Bottom,
 
-    /**
-     * 位于 UI 组的底部左侧
-     * ``` txt
-     *  _________
-     * |         |
-     * |         |
-     * |         |
-     *  +        |
-     *   --------
-     * ```
-     */
+    /** Bottom left of a group */
     BottomStart,
 
-    /**
-     * 位于 UI 组的底部右侧
-     * ``` txt
-     *  _________
-     * |         |
-     * |         |
-     * |         |
-     * |        +
-     *  --------
-     * ```
-     */
+    /** Bottom right of a group */
     BottomEnd,
 
-    /**
-     * 单个 UI 组件
-     * ``` txt
-     *   _______
-     *  +       +
-     * |         |
-     * |         |
-     *  +       +
-     *   -------
-     * ```
-     */
+    /** A single card: all corners round */
     Single
 }
 
 /**
- * 根据 UI 组件在组中的位置决定的形状
+ * The shape of a card, decided by its position in the group.
  */
 @Composable
 fun rememberSettingsCardShape(
@@ -211,7 +132,7 @@ fun SettingsCard(
 ) {
     val shape = rememberSettingsCardShape(position, outerShape, innerShape)
 
-    BackgroundCard(
+    SeccoGlassCard(
         modifier = modifier,
         shape = shape,
         content = content
@@ -230,7 +151,7 @@ fun SettingsCard(
 ) {
     val shape = rememberSettingsCardShape(position, outerShape, innerShape)
 
-    BackgroundCard(
+    SeccoGlassCard(
         modifier = modifier,
         shape = shape,
         onClick = onClick,
@@ -256,7 +177,7 @@ fun SettingsCard(
 ) {
     val shape = rememberSettingsCardShape(position, outerShape, innerShape)
 
-    BackgroundCard(
+    SeccoGlassCard(
         modifier = modifier,
         shape = shape,
         onClick = onClick,
