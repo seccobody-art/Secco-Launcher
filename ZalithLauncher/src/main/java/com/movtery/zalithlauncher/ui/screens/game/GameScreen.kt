@@ -9,8 +9,8 @@
  *
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
- * See the GNU General Public License for more details.
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/gpl-3.0.txt>.
@@ -75,6 +75,11 @@ import com.movtery.zalithlauncher.R
 import com.movtery.zalithlauncher.bridge.CURSOR_DISABLED
 import com.movtery.zalithlauncher.bridge.ZLBridgeStates
 import com.movtery.zalithlauncher.bridge.ZLNativeInvoker
+import com.movtery.zalithlauncher.game.control.ControlManager
+import com.movtery.zalithlauncher.game.control.pojav.EmptyPojavControlLayout
+import com.movtery.zalithlauncher.game.control.pojav.PojavControlLayout
+import com.movtery.zalithlauncher.game.control.pojav.PojavControlsOverlay
+import com.movtery.zalithlauncher.game.control.pojav.parsePojavControlLayout
 import com.movtery.zalithlauncher.game.input.LWJGLCharSender
 import com.movtery.zalithlauncher.game.keycodes.mapToKeycode
 import com.movtery.zalithlauncher.game.launch.handler.GameHandler
@@ -258,8 +263,8 @@ private class GameViewModel(
 
     var editorRefresh by mutableIntStateOf(0)
         private set
-    /** 可观察的控制布局 */
-    var observableLayout by mutableStateOf<ObservableControlLayout?>(null)
+    /** 当前控制布局（Zalith Launcher 1 / Mojo / Pojav 格式） */
+    var pojavLayout by mutableStateOf<PojavControlLayout?>(null)
         private set
     /** 当前控制布局文件 */
     var currentControlFile by mutableStateOf<File?>(null)
@@ -336,14 +341,13 @@ private class GameViewModel(
     suspend fun loadControlLayout(layoutFile: File? = version.getControlPath()) {
         layoutMutex.withLock {
             withContext(Dispatchers.Main) {
-                observableLayout = null
+                pojavLayout = null
                 val layout = withContext(Dispatchers.IO) {
                     delay(10L.milliseconds) //刻意等待一会再加载
                     currentControlFile = layoutFile
-                    getLayout(layoutFile)
+                    getPojavLayout(layoutFile)
                 }
-                //将控制布局加载为可供Compose加载的形式
-                observableLayout = ObservableControlLayout(layout)
+                pojavLayout = layout
             }
         }
     }
@@ -357,6 +361,23 @@ private class GameViewModel(
                 null
             }
         } ?: EmptyControlLayout
+    }
+
+    private fun getPojavLayout(layoutFile: File? = currentControlFile): PojavControlLayout {
+        val file = layoutFile?.takeIf { it.exists() }
+            ?: ControlManager.selectedLayout.value?.file
+            ?: return EmptyPojavControlLayout
+        return try {
+            parsePojavControlLayout(file.readText())
+        } catch (e: Exception) {
+            Logger.warning(TAG, "Failed to load control layout: $file", e)
+            val selected = ControlManager.selectedLayout.value?.file
+            if (selected != null && selected != file) {
+                runCatching { parsePojavControlLayout(selected.readText()) }
+                    .onFailure { Logger.warning(TAG, "Failed to load selected control layout: $selected", it) }
+                    .getOrElse { EmptyPojavControlLayout }
+            } else EmptyPojavControlLayout
+        }
     }
 
     /**
@@ -668,19 +689,14 @@ fun GameScreen(
                 )
             }
 
-            //控制布局层
-            ControlBoxLayout(
+            //控制布局层（Zalith Launcher 1 / Mojo / PojavLauncher 控制机制）
+            PojavControlsOverlay(
                 modifier = Modifier.fillMaxSize(),
-                observedLayout = viewModel.observableLayout,
-                eventHandler = viewModel.eventHandler,
-                checkOccupiedPointers = { viewModel.occupiedPointers.contains(it) },
-                opacity = { (AllSettings.controlsOpacity.state.toFloat() / 100f).coerceIn(0f, 1f) },
-                markPointerAsMoveOnly = { viewModel.moveOnlyPointers.add(it) },
-                onOccupiedPointer = { viewModel.occupiedPointers.add(it) },
-                onReleasePointer = { viewModel.occupiedPointers.remove(it) },
+                layout = viewModel.pojavLayout,
                 isCursorGrabbing = isGrabbing,
-                hideLayerWhen = viewModel.controlLayerHideState,
-                isDark = isLauncherInDarkTheme()
+                opacity = { (AllSettings.controlsOpacity.state.toFloat() / 100f).coerceIn(0f, 1f) },
+                onKeyEvent = { event, pressed -> viewModel.onKeyEvent(event, pressed) },
+                markPointerAsMoveOnly = { viewModel.moveOnlyPointers.add(it) }
             ) {
                 //虚拟鼠标控制层
                 MouseControlLayout(
