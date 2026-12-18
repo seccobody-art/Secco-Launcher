@@ -39,6 +39,15 @@ build_one() {
         -DANDROID_ABI="$abi" -DANDROID_PLATFORM=android-21 \
         -DANDROID_STL=c++_static -DCMAKE_BUILD_TYPE=Release
     "$CMAKE" --build "$SRC_DIR/$out" --target seccoglues -j2
+    # Strip debug info so the shipped .so is ~6 MB instead of ~57 MB.
+    for STRIP in \
+        "$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip" \
+        "$(command -v llvm-strip 2>/dev/null)" ; do
+        if [ -x "$STRIP" ]; then
+            "$STRIP" --strip-unneeded "$SRC_DIR/$out/libseccoglues.so"
+            break
+        fi
+    done
     cp "$SRC_DIR/$out/libseccoglues.so" \
        "ZalithLauncher/src/main/jniLibs/$abi/libseccoglues.so"
     echo "built $abi -> ZalithLauncher/src/main/jniLibs/$abi/libseccoglues.so"
