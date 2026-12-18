@@ -87,7 +87,6 @@ import com.movtery.zalithlauncher.path.PathManager
 import com.movtery.zalithlauncher.setting.AllSettings
 import com.movtery.zalithlauncher.ui.base.BaseScreen
 import com.movtery.zalithlauncher.ui.components.CrashAnalyzerDialog
-import com.movtery.zalithlauncher.ui.components.PerformanceModeDialog
 import com.movtery.zalithlauncher.ui.components.PixelText
 import com.movtery.zalithlauncher.ui.components.WorldBackupDialog
 import com.movtery.zalithlauncher.ui.screens.NestedNavKey
@@ -118,42 +117,19 @@ private enum class RailFeature(
     @StringRes val label: Int,
     @StringRes val desc: Int
 ) {
-    PROFILE(R.drawable.ic_person_filled, R.string.secco_rail_profile, R.string.secco_rail_profile_desc),
-    HOME(R.drawable.ic_home_filled, R.string.secco_rail_home, R.string.secco_rail_home_desc),
     P2P(R.drawable.ic_group_filled, R.string.secco_rail_p2p, R.string.secco_rail_p2p_desc),
-    CHAT(R.drawable.ic_chat_info, R.string.secco_rail_chat, R.string.secco_rail_chat_desc),
-    VOICE(R.drawable.ic_mic_filled, R.string.secco_rail_voice, R.string.secco_rail_voice_desc),
-    SCREEN(R.drawable.ic_screen_share_filled, R.string.secco_rail_screen, R.string.secco_rail_screen_desc),
-    QUESTS(R.drawable.ic_trophy_filled, R.string.secco_rail_quests, R.string.secco_rail_quests_desc),
-    BACKGROUND(R.drawable.ic_image_filled, R.string.secco_rail_background, R.string.secco_rail_background_desc),
-    SKINS(R.drawable.ic_checkroom, R.string.secco_rail_skins, R.string.secco_rail_skins_desc),
-    MODPACKS(R.drawable.ic_extension_outlined, R.string.secco_rail_modpacks, R.string.secco_rail_modpacks_desc),
-    ADVANCED(R.drawable.ic_build_filled, R.string.secco_rail_advanced, R.string.secco_rail_advanced_desc),
-    OPTIMIZE(R.drawable.ic_rocket_launch_filled, R.string.secco_rail_optimize, R.string.secco_rail_optimize_desc),
     CRASH(R.drawable.ic_bug_report_filled, R.string.secco_rail_crash, R.string.secco_rail_crash_desc),
-    WEATHER(R.drawable.ic_cloud_filled, R.string.secco_rail_weather, R.string.secco_rail_weather_desc),
     BACKUP(R.drawable.ic_cloud_upload_filled, R.string.secco_rail_backup, R.string.secco_rail_backup_desc),
-    ACCOUNTS(R.drawable.ic_key_filled, R.string.secco_rail_accounts, R.string.secco_rail_accounts_desc),
-    MODSCAN(R.drawable.ic_security_filled, R.string.secco_rail_modscan, R.string.secco_rail_modscan_desc),
     STREAMER(R.drawable.ic_sensors_filled, R.string.secco_rail_streamer, R.string.secco_rail_streamer_desc),
-    MODERATION(R.drawable.ic_gavel_filled, R.string.secco_rail_moderation, R.string.secco_rail_moderation_desc),
-    HISTORY(R.drawable.ic_history_filled, R.string.secco_rail_history, R.string.secco_rail_history_desc),
     FILES(R.drawable.ic_folder_filled, R.string.secco_rail_files, R.string.secco_rail_files_desc),
-    SETTINGS(R.drawable.ic_settings_filled, R.string.secco_rail_settings, R.string.secco_rail_settings_desc),
-    SERVERS(R.drawable.ic_public, R.string.secco_rail_servers, R.string.secco_rail_servers_desc)
+    SETTINGS(R.drawable.ic_settings_filled, R.string.secco_rail_settings, R.string.secco_rail_settings_desc)
 }
 
 /** Only features that really work are shown in the rail. The rest stay hidden until they are built. */
 private val RAIL_GROUPS: List<List<RailFeature>> = listOf(
-    listOf(RailFeature.PROFILE, RailFeature.HOME),
     listOf(RailFeature.P2P),
-    listOf(
-        RailFeature.BACKGROUND, RailFeature.SKINS, RailFeature.MODPACKS,
-        RailFeature.ADVANCED, RailFeature.OPTIMIZE, RailFeature.CRASH
-    ),
-    listOf(
-        RailFeature.BACKUP, RailFeature.ACCOUNTS, RailFeature.STREAMER
-    )
+    listOf(RailFeature.CRASH, RailFeature.STREAMER),
+    listOf(RailFeature.BACKUP)
 )
 
 @Composable
@@ -174,7 +150,6 @@ fun SeccoHomeScreen(
         val streamerMode = AllSettings.launcherStreamerMode.state
 
         var comingSoon by remember { mutableStateOf<RailFeature?>(null) }
-        var showPerformance by remember { mutableStateOf(false) }
         var showCrash by remember { mutableStateOf(false) }
         var showBackup by remember { mutableStateOf(false) }
         var showCredits by remember { mutableStateOf(false) }
@@ -213,16 +188,10 @@ fun SeccoHomeScreen(
 
         fun onRail(feature: RailFeature) {
             when (feature) {
-                RailFeature.HOME -> Unit
-                RailFeature.PROFILE, RailFeature.SKINS, RailFeature.ACCOUNTS -> toAccounts()
                 RailFeature.P2P -> backStackViewModel.mainScreen.removeAndNavigateTo(
                     removes = backStackViewModel.clearBeforeNavKeys,
                     screenKey = NormalNavKey.Multiplayer
                 )
-                RailFeature.BACKGROUND -> toSettings(NormalNavKey.Settings.Launcher)
-                RailFeature.ADVANCED -> toSettings(NormalNavKey.Settings.Game)
-                RailFeature.MODPACKS -> backStackViewModel.navigateToDownload()
-                RailFeature.OPTIMIZE -> showPerformance = true
                 RailFeature.CRASH -> showCrash = true
                 RailFeature.BACKUP -> showBackup = true
                 RailFeature.STREAMER -> AllSettings.launcherStreamerMode.save(!streamerMode)
@@ -236,7 +205,6 @@ fun SeccoHomeScreen(
                     )
                 }
                 RailFeature.SETTINGS -> toSettings()
-                else -> comingSoon = feature
             }
         }
 
@@ -510,13 +478,6 @@ fun SeccoHomeScreen(
             )
         }
 
-        if (showPerformance) {
-            PerformanceModeDialog(
-                version = version,
-                onDismiss = { showPerformance = false }
-            )
-        }
-
         if (showCrash) {
             CrashAnalyzerDialog(
                 version = version,
@@ -604,8 +565,7 @@ private fun SeccoRail(
                                 rowItems.forEach { feature ->
                                     RailButton(
                                         feature = feature,
-                                        selected = feature == RailFeature.HOME ||
-                                            (feature == RailFeature.STREAMER && streamerOn),
+                                        selected = feature == RailFeature.STREAMER && streamerOn,
                                         onClick = onClick,
                                         onLongPress = onLongPress
                                     )
