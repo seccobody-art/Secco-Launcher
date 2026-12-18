@@ -117,7 +117,9 @@ private enum class RailFeature(
     @StringRes val label: Int,
     @StringRes val desc: Int
 ) {
+    HOME(R.drawable.ic_home_filled, R.string.secco_rail_home, R.string.secco_rail_home_desc),
     P2P(R.drawable.ic_group_filled, R.string.secco_rail_p2p, R.string.secco_rail_p2p_desc),
+    MODPACKS(R.drawable.ic_extension_outlined, R.string.secco_rail_modpacks, R.string.secco_rail_modpacks_desc),
     CRASH(R.drawable.ic_bug_report_filled, R.string.secco_rail_crash, R.string.secco_rail_crash_desc),
     BACKUP(R.drawable.ic_cloud_upload_filled, R.string.secco_rail_backup, R.string.secco_rail_backup_desc),
     STREAMER(R.drawable.ic_sensors_filled, R.string.secco_rail_streamer, R.string.secco_rail_streamer_desc),
@@ -127,7 +129,8 @@ private enum class RailFeature(
 
 /** Only features that really work are shown in the rail. The rest stay hidden until they are built. */
 private val RAIL_GROUPS: List<List<RailFeature>> = listOf(
-    listOf(RailFeature.P2P),
+    listOf(RailFeature.HOME),
+    listOf(RailFeature.P2P, RailFeature.MODPACKS),
     listOf(RailFeature.CRASH, RailFeature.STREAMER),
     listOf(RailFeature.BACKUP)
 )
@@ -188,6 +191,11 @@ fun SeccoHomeScreen(
 
         fun onRail(feature: RailFeature) {
             when (feature) {
+                RailFeature.HOME -> backStackViewModel.mainScreen.removeAndNavigateTo(
+                    removes = backStackViewModel.clearBeforeNavKeys,
+                    screenKey = NormalNavKey.LauncherMain
+                )
+                RailFeature.MODPACKS -> backStackViewModel.navigateToDownload()
                 RailFeature.P2P -> backStackViewModel.mainScreen.removeAndNavigateTo(
                     removes = backStackViewModel.clearBeforeNavKeys,
                     screenKey = NormalNavKey.Multiplayer
@@ -565,7 +573,8 @@ private fun SeccoRail(
                                 rowItems.forEach { feature ->
                                     RailButton(
                                         feature = feature,
-                                        selected = feature == RailFeature.STREAMER && streamerOn,
+                                        selected = feature == RailFeature.HOME ||
+                                            (feature == RailFeature.STREAMER && streamerOn),
                                         onClick = onClick,
                                         onLongPress = onLongPress
                                     )
