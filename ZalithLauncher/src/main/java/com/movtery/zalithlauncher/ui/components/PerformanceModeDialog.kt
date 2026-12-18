@@ -46,11 +46,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.movtery.zalithlauncher.R
-import com.movtery.zalithlauncher.game.performance.DeviceProfile
-import com.movtery.zalithlauncher.game.performance.DeviceProfiler
 import com.movtery.zalithlauncher.game.performance.PerformanceGoal
 import com.movtery.zalithlauncher.game.performance.PerformanceTier
 import com.movtery.zalithlauncher.game.performance.PerformanceTuner
+import com.movtery.zalithlauncher.game.secco.SeccoHardware
+import com.movtery.zalithlauncher.game.secco.SeccoHardwareReport
+import com.movtery.zalithlauncher.game.secco.SeccoRamPressure
 import com.movtery.zalithlauncher.game.renderer.Renderers
 import com.movtery.zalithlauncher.game.version.installed.Version
 import kotlinx.coroutines.Dispatchers
@@ -65,13 +66,14 @@ fun PerformanceModeDialog(
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
-    var profile by remember { mutableStateOf<DeviceProfile?>(null) }
+    var report by remember { mutableStateOf<SeccoHardwareReport?>(null) }
     var goal by remember { mutableStateOf(PerformanceGoal.BALANCED) }
 
     LaunchedEffect(Unit) {
-        profile = withContext(Dispatchers.Default) { DeviceProfiler.read(context) }
+        report = withContext(Dispatchers.Default) { SeccoHardware.read(context) }
     }
 
+    val profile = report?.profile
     val minecraftVersion = version?.getVersionInfo()?.minecraftVersion
     val plan = remember(profile, goal, minecraftVersion) {
         profile?.let {
@@ -83,8 +85,8 @@ fun PerformanceModeDialog(
         onDismissRequest = onDismiss,
         title = { Text(text = stringResource(R.string.performance_mode_title)) },
         text = {
-            val p = profile
-            if (p == null || plan == null) {
+            val r = report
+            if (r == null || plan == null) {
                 Box(
                     modifier = Modifier.fillMaxWidth(),
                     contentAlignment = Alignment.Center
@@ -92,6 +94,7 @@ fun PerformanceModeDialog(
                     CircularProgressIndicator()
                 }
             } else {
+                val p = r.profile
                 Column(
                     modifier = Modifier.verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -113,6 +116,32 @@ fun PerformanceModeDialog(
                         ),
                         style = MaterialTheme.typography.bodySmall
                     )
+                    Text(
+                        modifier = Modifier.alpha(0.7f),
+                        text = stringResource(R.string.secco_gpu_line, r.gpu.displayName),
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    Text(
+                        modifier = Modifier.alpha(0.7f),
+                        text = stringResource(
+                            R.string.secco_driver_line,
+                            r.gpu.driverVersion?.takeIf { it.isNotBlank() }
+                                ?: stringResource(R.string.secco_driver_unknown)
+                        ),
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    Text(
+                        modifier = Modifier.alpha(0.7f),
+                        text = stringResource(R.string.secco_ram_free, r.ram.availableMb, r.ram.totalMb),
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    if (r.ram.pressure != SeccoRamPressure.NORMAL) {
+                        Text(
+                            text = stringResource(R.string.secco_ram_warning, pressureName(r.ram.pressure)),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
                     Text(
                         text = stringResource(R.string.performance_mode_tier, tierName(plan.tier)),
                         style = MaterialTheme.typography.titleSmall
@@ -178,6 +207,15 @@ fun PerformanceModeDialog(
         }
     )
 }
+
+@Composable
+private fun pressureName(pressure: SeccoRamPressure): String = stringResource(
+    when (pressure) {
+        SeccoRamPressure.NORMAL -> R.string.secco_ram_normal
+        SeccoRamPressure.HIGH -> R.string.secco_ram_high
+        SeccoRamPressure.CRITICAL -> R.string.secco_ram_critical
+    }
+)
 
 @Composable
 private fun tierName(tier: PerformanceTier): String = stringResource(
