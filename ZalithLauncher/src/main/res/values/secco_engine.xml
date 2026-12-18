@@ -8,4 +8,6 @@
     <string name="secco_ram_normal">Normal</string>
     <string name="secco_ram_high">Tight</string>
     <string name="secco_ram_critical">Critical</string>
+    <string name="secco_performance_title">Secco Performance</string>
+    <string name="secco_performance_scanning">Scanning the device...</string>
 </resources>
