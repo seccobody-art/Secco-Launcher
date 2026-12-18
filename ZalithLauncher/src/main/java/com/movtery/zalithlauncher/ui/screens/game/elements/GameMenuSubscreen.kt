@@ -594,19 +594,6 @@ private fun ControlOverview(
                 contentColor = contentColor,
             )
         }
-        //编辑布局
-        item {
-            MenuTextButton(
-                modifier = Modifier.fillMaxWidth(),
-                text = stringResource(R.string.control_manage_info_edit),
-                onClick = {
-                    onEditLayout()
-                    closeScreen()
-                },
-                color = color,
-                contentColor = contentColor,
-            )
-        }
         //控制布局不透明度
         item {
             MenuSliderLayout(
