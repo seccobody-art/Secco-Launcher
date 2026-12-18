@@ -22,34 +22,43 @@ plugin APK being installed.
   `ZalithLauncher/src/main/jniLibs/<abi>/`, or wire it into the Gradle build
   via `externalNativeBuild`.
 
-## Concrete native optimizations (Secco, group 1)
+## Concrete native optimizations (group 1)
 
-All are redundant-driver-call skips that mirror the handling already present in
-MobileGlues for `glBindTexture` and `glUseProgram`. Each keeps tracked state in
-sync and only skips the driver call.
-
-1. VAO bind skip (`gl/buffer.cpp`, `glBindVertexArray`): track `g_last_vao`;
-   skip `GLES.glBindVertexArray` when the same VAO is re-bound. Counters:
-   `g_vao_bind_total`, `g_vao_bind_skipped`. Reset on context switch.
+1. VAO bind skip (`gl/buffer.cpp`, `glBindVertexArray`): `g_last_vao`;
+   counters `g_vao_bind_total/skipped`. Reset on context switch.
 2. Framebuffer bind skip (`gl/framebuffer.cpp`, `glBindFramebuffer`): skip when
-   FSR1 is off and the same framebuffer is already bound to that target.
-   Counters: `g_fb_bind_total`, `g_fb_bind_skipped`.
+   FSR1 off and same FBO bound. Counters `g_fb_bind_total/skipped`.
 3. Buffer bind skip (`gl/buffer.cpp`, `glBindBuffer`): skip for non-EAB,
-   non-parameter targets when the same buffer is already bound. Counters:
-   `g_buf_bind_total`, `g_buf_bind_skipped`.
+   non-parameter targets. Counters `g_buf_bind_total/skipped`.
 
-Context safety: VAO shadow resets on `mg_buffer_bind_context`. Framebuffer and
-buffer skips use per-context tracked state. FSR1 redirect disables the
-framebuffer skip entirely.
+## Concrete native optimizations (group 2)
 
-Debug logs: `LOG_D` compiles to nothing in release (`GLOBAL_DEBUG=0`), so the
-counters and logs do not affect release performance.
+4. Uniform write cache (`gl/drawing.cpp`, `setupBufferTextureUniforms`): skip
+   all `glUniform1i` calls when program and buffer-texture are unchanged.
+   Thread-local caches `g_last_buf_program/g_last_buf_tex`; counters
+   `g_buf_uniform_total/skipped`.
+5. Empty sub-upload skip (`gl/texture.cpp`, `glTexSubImage2D`): skip driver
+   call when width<=0 or height<=0.
+6. Empty clear skip (`gl/gl.cpp`, `glClear`): skip driver call when mask==0.
+
+All group 2 changes are conservative (no state desync, mod/shader compatible)
+and verified to build on all four ABIs.
+
+## Context safety
+
+VAO shadow resets on `mg_buffer_bind_context`. Framebuffer and buffer skips use
+per-context tracked state. FSR1 redirect disables the framebuffer skip entirely.
+Uniform cache is thread-local.
+
+## Debug logs
+
+`LOG_D` compiles to nothing in release (`GLOBAL_DEBUG=0`), so counters and logs
+do not affect release performance.
 
 ## How to measure
 
-1. Debug build (`GLOBAL_DEBUG=1`) of `libseccoglues.so`: each skip logs via
-   `LOG_D`, e.g. `glBindVertexArray: redundant, skipped driver call
-   (skipped=N total=M)`.
+1. Debug build (`GLOBAL_DEBUG=1`): each skip logs via `LOG_D` with
+   skipped/total.
 2. Compute skip ratio per family: `skipped / (skipped + total)`.
 3. Frame time: compare average FPS / 1% low FPS / frame time between
    unmodified MobileGlues (`libmobileglues.so`) and the Secco fork
@@ -76,17 +85,16 @@ its `3rdparty` submodules) under `native/seccorenderer/`.
 
 ## Limitations
 
-- Skips only apply when the same object is re-bound. Internal paths that bind
-  directly through `GLES.*` can desynchronise the shadow; skips are
+- Skips only apply when the same object/state is re-used. Internal paths that
+  bind directly through `GLES.*` can desynchronise shadows; skips are
   conservative.
 - No device benchmark has been run yet; numbers must be measured on hardware.
 - The prebuilt `.so` and native source are not committed (size). Build locally
   or in CI.
 
-## Second optimization group (candidates, not yet applied)
+## Deferred (not yet applied)
 
-- Texture upload redundancy detection (`glTexImage2D`/`glTexSubImage2D`).
-- Render-thread batching of uniform writes.
-- Further draw-call reduction in `gl.cpp` depth-clear path.
-These require deeper changes and are deferred to avoid breaking the working
-group 1 optimizations.
+- Texture upload redundancy detection beyond empty-region guard.
+- Render-thread batching of additional uniform writes.
+- Chunk rendering algorithm changes (requires benchmark data).
+- Frame pacing changes (launcher-side, not native).
