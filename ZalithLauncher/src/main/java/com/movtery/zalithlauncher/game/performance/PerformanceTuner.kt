@@ -9,8 +9,8 @@
  *
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+ * General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/gpl-3.0.txt>.
@@ -21,6 +21,7 @@ package com.movtery.zalithlauncher.game.performance
 import com.movtery.zalithlauncher.game.renderer.RendererInterface
 import com.movtery.zalithlauncher.game.renderer.renderers.GL4ESRenderer
 import com.movtery.zalithlauncher.game.renderer.renderers.MobileGluesRenderer
+import com.movtery.zalithlauncher.game.renderer.renderers.SeccoRenderer
 import com.movtery.zalithlauncher.game.renderer.renderers.NGGL4ESRenderer
 import com.movtery.zalithlauncher.game.version.installed.Version
 import com.movtery.zalithlauncher.game.version.installed.utils.isBiggerVer
@@ -174,9 +175,11 @@ object PerformanceTuner {
             goal == PerformanceGoal.MAX_FPS -> listOf(
                 GL4ESRenderer.getUniqueIdentifier(),
                 NGGL4ESRenderer.getUniqueIdentifier(),
+                SeccoRenderer.getUniqueIdentifier(),
                 MobileGluesRenderer.getUniqueIdentifier()
             )
             tier >= PerformanceTier.HIGH -> listOf(
+                SeccoRenderer.getUniqueIdentifier(),
                 MobileGluesRenderer.getUniqueIdentifier(),
                 NGGL4ESRenderer.getUniqueIdentifier(),
                 GL4ESRenderer.getUniqueIdentifier()
@@ -184,6 +187,7 @@ object PerformanceTuner {
             else -> listOf(
                 NGGL4ESRenderer.getUniqueIdentifier(),
                 GL4ESRenderer.getUniqueIdentifier(),
+                SeccoRenderer.getUniqueIdentifier(),
                 MobileGluesRenderer.getUniqueIdentifier()
             )
         }
