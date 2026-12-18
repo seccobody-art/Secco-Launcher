@@ -8,4 +8,6 @@
     <string name="secco_ram_normal">Normal</string>
     <string name="secco_ram_high">Sıkışık</string>
     <string name="secco_ram_critical">Kritik</string>
+    <string name="secco_performance_title">Secco Performans</string>
+    <string name="secco_performance_scanning">Cihaz taranıyor...</string>
 </resources>
