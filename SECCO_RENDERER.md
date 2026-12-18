@@ -17,6 +17,8 @@ plugin APK being installed.
   JDK 21 + Android SDK.
 - Verification: the fork logs `Initializing SeccoGlues ...` on load, so a
   `logcat` filter on `SeccoGlues` confirms Minecraft loaded Secco Renderer.
+- Benchmark API: `mg_secco_get_stats()` returns a JSON string with all
+  redundant-bind skip counters, for automated benchmark/verification tools.
 - Shipping: the prebuilt `.so` is large (~50 MB per ABI) and is not committed.
   Build it with `./build_seccoglues.sh` and place the output under
   `ZalithLauncher/src/main/jniLibs/<abi>/`, or wire it into the Gradle build
@@ -35,14 +37,18 @@ plugin APK being installed.
 
 4. Uniform write cache (`gl/drawing.cpp`, `setupBufferTextureUniforms`): skip
    all `glUniform1i` calls when program and buffer-texture are unchanged.
-   Thread-local caches `g_last_buf_program/g_last_buf_tex`; counters
-   `g_buf_uniform_total/skipped`.
+   Thread-local caches; counters `g_buf_uniform_total/skipped`.
 5. Empty sub-upload skip (`gl/texture.cpp`, `glTexSubImage2D`): skip driver
    call when width<=0 or height<=0.
 6. Empty clear skip (`gl/gl.cpp`, `glClear`): skip driver call when mask==0.
 
-All group 2 changes are conservative (no state desync, mod/shader compatible)
-and verified to build on all four ABIs.
+## Concrete native optimizations (group 3)
+
+7. Zero-count draw skip (`gl/drawing.cpp`, `glDrawElements`/
+   `glDrawElementsInstanced`): skip driver call when count<=0 (or primcount<=0).
+
+All changes are conservative (no state desync, mod/shader compatible) and
+verified to build on all four ABIs.
 
 ## Context safety
 
@@ -60,7 +66,8 @@ do not affect release performance.
 1. Debug build (`GLOBAL_DEBUG=1`): each skip logs via `LOG_D` with
    skipped/total.
 2. Compute skip ratio per family: `skipped / (skipped + total)`.
-3. Frame time: compare average FPS / 1% low FPS / frame time between
+3. Query `mg_secco_get_stats()` for automated benchmark collection.
+4. Frame time: compare average FPS / 1% low FPS / frame time between
    unmodified MobileGlues (`libmobileglues.so`) and the Secco fork
    (`libseccoglues.so`) on the same device, world, render distance, graphics
    settings and resource packs. Record real numbers; do not estimate.
