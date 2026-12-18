@@ -18,31 +18,31 @@ plugin APK being installed.
   output under `ZalithLauncher/src/main/jniLibs/<abi>/`, or wire it into the
   Gradle build via `externalNativeBuild` (see below).
 
-## Concrete native optimization (Secco #1): redundant VAO bind skip
+## Concrete native optimizations (Secco)
 
-In `gl/buffer.cpp`, `glBindVertexArray` previously always forwarded to the
-  driver, even when the same vertex array object was already bound. Minecraft
-  re-binds the same VAO many times per frame, so this was a redundant driver
-  call.
+All three are redundant-driver-call skips that mirror the handling already
+present in MobileGlues for `glBindTexture` and `glUseProgram`. Each one keeps
+the tracked state in sync and only skips the driver call.
 
-Change: track the last bound VAO in `g_last_vao`. When `glBindVertexArray` is
-  called with the same VAO, skip the `GLES.glBindVertexArray` driver call. The
-  bookkeeping (`bound_array`, IBO binding) still runs, so tracked state stays
-  correct. Two counters (`g_vao_bind_total`, `g_vao_bind_skipped`) record how
-  many binds were performed vs. skipped.
-
-This mirrors the redundant-bind handling already present in MobileGlues for
-  `glBindTexture` and `glUseProgram`.
+1. VAO bind skip (`gl/buffer.cpp`, `glBindVertexArray`): track `g_last_vao`;
+   skip `GLES.glBindVertexArray` when the same VAO is re-bound. Counters:
+   `g_vao_bind_total`, `g_vao_bind_skipped`.
+2. Framebuffer bind skip (`gl/framebuffer.cpp`, `glBindFramebuffer`): skip when
+   FSR1 is off and the same framebuffer is already bound to that target.
+   Counters: `g_fb_bind_total`, `g_fb_bind_skipped`.
+3. Buffer bind skip (`gl/buffer.cpp`, `glBindBuffer`): skip for non-EAB,
+   non-parameter targets when the same buffer is already bound. Counters:
+   `g_buf_bind_total`, `g_buf_bind_skipped`.
 
 ## How to measure
 
-1. Build a debug (GLOBAL_DEBUG) build of `libseccoglues.so`:
+1. Build a debug (`GLOBAL_DEBUG`) build of `libseccoglues.so`:
    `CMAKE_BUILD_TYPE=Debug` (or set `GLOBAL_DEBUG`).
-2. Run Minecraft through Secco Renderer. The skip is logged via `LOG_D`:
+2. Run Minecraft through Secco Renderer. Each skip is logged via `LOG_D`, e.g.
    `glBindVertexArray: redundant, skipped driver call (skipped=N total=M)`.
-3. Compute the skip ratio: `skipped / (skipped + total)`. A higher ratio means
-   fewer redundant driver calls.
-4. For a frame-time measurement, compare average FPS / 1% low FPS / frame time
+3. Compute the skip ratio per family: `skipped / (skipped + total)`. A higher
+   ratio means fewer redundant driver calls.
+4. For frame-time measurement, compare average FPS / 1% low FPS / frame time
    between the unmodified MobileGlues (`libmobileglues.so`) and the Secco fork
    (`libseccoglues.so`) on the same device, world, render distance, graphics
    settings and resource packs. Record real numbers; do not estimate.
@@ -66,8 +66,9 @@ already checks out submodules recursively.
 
 ## Limitations
 
-- The optimization only skips the VAO bind when the same app-level VAO is
-  re-bound. Internal paths that bind a VAO directly through `GLES.*` (for
-  example the depth-clear triangle) can desynchronise the shadow; the skip is
-  therefore conservative and only applies to repeated identical binds.
+- The skips only apply when the same object is re-bound. Internal paths that
+  bind directly through `GLES.*` can desynchronise the shadow; the skips are
+  therefore conservative.
 - No device benchmark has been run yet; numbers must be measured on hardware.
+- The prebuilt `.so` and native source are not committed (size). Build locally
+  or in CI.
