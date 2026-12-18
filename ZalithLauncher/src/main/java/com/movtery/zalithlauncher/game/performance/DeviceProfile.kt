@@ -43,10 +43,18 @@ data class DeviceProfile(
     val gpuModelNumber: Int?,
     val screenWidthPx: Int,
     val screenHeightPx: Int,
-    val refreshRate: Float
+    val refreshRate: Float,
+    /** OpenGL ES version string from the driver */
+    val glVersion: String? = null
 )
 
 object DeviceProfiler {
+    private data class GlInfo(
+        val vendor: String?,
+        val renderer: String?,
+        val version: String?
+    )
+
     /**
      * Reads the device profile. Opens a tiny EGL context to read the GPU strings,
      * so call it off the main thread.
@@ -68,7 +76,9 @@ object DeviceProfiler {
                 .joinToString(" ")
         } else ""
 
-        val (vendor, renderer) = readGlStrings()
+        val gl = readGlStrings()
+        val vendor = gl.vendor
+        val renderer = gl.renderer
         val lower = renderer?.lowercase().orEmpty()
         val family = when {
             "adreno" in lower -> GpuFamily.ADRENO
@@ -93,17 +103,19 @@ object DeviceProfiler {
             gpuModelNumber = modelNumber,
             screenWidthPx = maxOf(metrics.widthPixels, metrics.heightPixels),
             screenHeightPx = minOf(metrics.widthPixels, metrics.heightPixels),
-            refreshRate = refreshRate
+            refreshRate = refreshRate,
+            glVersion = gl.version
         )
     }
 
     /**
-     * @return (GL_VENDOR, GL_RENDERER), or (null, null) when no EGL context could be created
+     * Returns GL_VENDOR, GL_RENDERER and GL_VERSION, with null fields when no EGL context could be created.
      */
-    private fun readGlStrings(): Pair<String?, String?> {
+    private fun readGlStrings(): GlInfo {
+        val empty = GlInfo(null, null, null)
         val display = EGL14.eglGetDisplay(EGL14.EGL_DEFAULT_DISPLAY)
-        if (display == EGL14.EGL_NO_DISPLAY) return null to null
-        if (!EGL14.eglInitialize(display, null, 0, null, 0)) return null to null
+        if (display == EGL14.EGL_NO_DISPLAY) return empty
+        if (!EGL14.eglInitialize(display, null, 0, null, 0)) return empty
 
         try {
             val configs = arrayOfNulls<EGLConfig>(1)
@@ -114,19 +126,23 @@ object DeviceProfiler {
                 0, configs, 0, 1, numConfigs, 0
             )
             val config = configs[0]
-            if (!chosen || numConfigs[0] == 0 || config == null) return null to null
+            if (!chosen || numConfigs[0] == 0 || config == null) return empty
 
             val context = EGL14.eglCreateContext(
                 display, config, EGL14.EGL_NO_CONTEXT,
                 intArrayOf(EGL14.EGL_CONTEXT_CLIENT_VERSION, 2, EGL14.EGL_NONE), 0
             )
-            if (context == EGL14.EGL_NO_CONTEXT) return null to null
+            if (context == EGL14.EGL_NO_CONTEXT) return empty
 
             try {
                 if (!EGL14.eglMakeCurrent(display, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_SURFACE, context)) {
-                    return null to null
+                    return empty
                 }
-                return GLES20.glGetString(GLES20.GL_VENDOR) to GLES20.glGetString(GLES20.GL_RENDERER)
+                return GlInfo(
+                    GLES20.glGetString(GLES20.GL_VENDOR),
+                    GLES20.glGetString(GLES20.GL_RENDERER),
+                    GLES20.glGetString(GLES20.GL_VERSION)
+                )
             } finally {
                 EGL14.eglMakeCurrent(display, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_CONTEXT)
                 EGL14.eglDestroyContext(display, context)
