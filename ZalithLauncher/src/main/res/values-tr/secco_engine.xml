@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="secco_gpu_line">GPU: %1$s</string>
+    <string name="secco_driver_line">Sürücü: %1$s</string>
+    <string name="secco_driver_unknown">Bilinmiyor</string>
+    <string name="secco_ram_free">Boş RAM: %1$d MB / %2$d MB</string>
+    <string name="secco_ram_warning">Bellek durumu: %1$s. Oyunu başlatmadan önce arka plan uygulamalarını kapat.</string>
+    <string name="secco_ram_normal">Normal</string>
+    <string name="secco_ram_high">Sıkışık</string>
+    <string name="secco_ram_critical">Kritik</string>
+</resources>
