@@ -84,6 +84,82 @@ object PerformanceTuner {
         return PerformanceTier.entries[score.coerceIn(0, PerformanceTier.entries.lastIndex)]
     }
 
+    /**
+     * Safe Minecraft Java heap in MB. It is separate from system RAM.
+     * It uses total RAM, free RAM and the launcher limit, and keeps room for Android.
+     */
+    fun safeRamMb(profile: DeviceProfile, critical: Boolean = profile.lowMemoryFlag): Int {
+        val maxLimit = if (profile.maxHeapSettingMb > 0) {
+            profile.maxHeapSettingMb
+        } else {
+            (profile.totalRamMb - if (profile.totalRamMb < 3064) 800 else 1024).coerceAtLeast(512)
+        }
+        val fromTotal = (profile.totalRamMb * 0.40).toInt()
+        //When the user starts the game, the JVM must still fit next to Android and off-heap memory
+        val fromAvail = if (profile.availableRamMb > 0) profile.availableRamMb - 384 else fromTotal
+        var target = minOf(fromTotal, maxLimit, if (fromAvail > 0) fromAvail else fromTotal)
+        if (critical) target = minOf(target, profile.totalRamMb / 4)
+        return (target.coerceIn(512, 5120) / 128) * 128
+    }
+
+    /**
+     * Rough GPU capacity score from 1 to 6. It uses the GPU model, the OpenGL ES
+     * version and Vulkan support read from the device.
+     */
+    fun gpuCapacity(profile: DeviceProfile): Int {
+        val n = profile.gpuModelNumber
+        var score = when (profile.gpuFamily) {
+            GpuFamily.ADRENO -> when {
+                n == null -> 2
+                n >= 730 -> 5
+                n >= 640 -> 4
+                n >= 610 -> 3
+                n >= 505 -> 2
+                else -> 1
+            }
+            GpuFamily.MALI -> when {
+                n == null -> 2
+                n >= 715 -> 5
+                n >= 610 || n in 76..78 -> 3
+                n >= 52 -> 2
+                else -> 1
+            }
+            GpuFamily.XCLIPSE -> 4
+            GpuFamily.POWERVR -> 1
+            GpuFamily.OTHER -> 2
+        }
+        if (profile.vulkanSupported) score += 1
+        val esMajor = profile.glEsVersion?.substringBefore('.')?.toIntOrNull()
+        if (esMajor != null && esMajor < 3) score -= 1
+        return score.coerceIn(1, 6)
+    }
+
+    /** Resolution percent from the GPU capacity and the real screen size. */
+    fun resolutionFor(profile: DeviceProfile, goal: PerformanceGoal): Int {
+        val capacity = gpuCapacity(profile)
+        var resolution = when (capacity) {
+            6 -> 100
+            5 -> 95
+            4 -> 90
+            3 -> 80
+            2 -> 70
+            else -> 60
+        }
+        //Each GPU class has a pixel count it renders at full speed; a larger screen costs fill rate
+        val comfortablePixels = when (capacity) {
+            6 -> 6_000_000L
+            5 -> 4_500_000L
+            4 -> 3_200_000L
+            3 -> 2_400_000L
+            2 -> 1_800_000L
+            else -> 1_400_000L
+        }
+        val pixels = profile.screenWidthPx.toLong() * profile.screenHeightPx
+        if (pixels > comfortablePixels) resolution -= 10
+        if (goal == PerformanceGoal.MAX_FPS) resolution -= 15
+        return (resolution.coerceIn(50, 100) / 5.0).let { Math.round(it).toInt() * 5 }
+    }
+
     fun recommend(
         profile: DeviceProfile,
         goal: PerformanceGoal,
@@ -91,22 +167,8 @@ object PerformanceTuner {
         renderers: List<RendererInterface>
     ): PerformancePlan {
         val tier = classify(profile)
-
-        //Leave plenty of room for Android itself; the game needs far less than the whole RAM
-        val ramMb = ((profile.totalRamMb * 0.40).toInt().coerceIn(768, 5120) / 256) * 256
-
-        var resolution = when (tier) {
-            PerformanceTier.LOW -> 70
-            PerformanceTier.MID -> 80
-            PerformanceTier.HIGH -> 95
-            PerformanceTier.FLAGSHIP -> 100
-        }
-        if (goal == PerformanceGoal.MAX_FPS) resolution -= 15
-        //Very dense screens cost a lot of fill rate on weaker GPUs
-        if (profile.screenWidthPx.toLong() * profile.screenHeightPx > 3_000_000L && tier <= PerformanceTier.MID) {
-            resolution -= 10
-        }
-        resolution = (resolution.coerceIn(50, 100) / 5.0).let { Math.round(it).toInt() * 5 }
+        val ramMb = safeRamMb(profile)
+        val resolution = resolutionFor(profile, goal)
 
         val preferred = when {
             goal == PerformanceGoal.MAX_FPS -> listOf(
