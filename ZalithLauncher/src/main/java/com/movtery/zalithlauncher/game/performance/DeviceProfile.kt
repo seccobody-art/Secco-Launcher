@@ -20,12 +20,14 @@ package com.movtery.zalithlauncher.game.performance
 
 import android.app.ActivityManager
 import android.content.Context
+import android.content.pm.PackageManager
 import android.hardware.display.DisplayManager
 import android.opengl.EGL14
 import android.opengl.EGLConfig
 import android.opengl.GLES20
 import android.os.Build
 import android.view.Display
+import com.movtery.zalithlauncher.utils.platform.getMaxMemoryForSettings
 
 enum class GpuFamily { ADRENO, MALI, XCLIPSE, POWERVR, OTHER }
 
@@ -45,14 +47,36 @@ data class DeviceProfile(
     val screenHeightPx: Int,
     val refreshRate: Float,
     /** OpenGL ES version string from the driver */
-    val glVersion: String? = null
+    val glVersion: String? = null,
+    /** Free RAM reported by the system, in MB */
+    val availableRamMb: Int = 0,
+    /** True when Android reports a low memory state */
+    val lowMemoryFlag: Boolean = false,
+    /** Upper RAM limit the launcher settings allow, in MB */
+    val maxHeapSettingMb: Int = 0,
+    /** Shading language string from the GL driver */
+    val shadingLanguage: String? = null,
+    val eglVendor: String? = null,
+    val eglVersion: String? = null,
+    /** Highest OpenGL ES version the device declares, for example "3.2" */
+    val glEsVersion: String? = null,
+    /** True when the device declares both Vulkan hardware features */
+    val vulkanSupported: Boolean = false,
+    /** Vulkan API version from the system feature, for example "1.3.0" */
+    val vulkanApiVersion: String? = null,
+    /** Vulkan hardware level from the system feature */
+    val vulkanLevel: Int? = null
 )
 
 object DeviceProfiler {
     private data class GlInfo(
         val vendor: String?,
         val renderer: String?,
-        val version: String?
+        val version: String?,
+        val shadingLanguage: String?,
+        val eglVendor: String?,
+        val eglVersion: String?,
+        val contextCreated: Boolean
     )
 
     /**
@@ -63,6 +87,7 @@ object DeviceProfiler {
         val memoryInfo = ActivityManager.MemoryInfo()
         (context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager).getMemoryInfo(memoryInfo)
         val totalRamMb = (memoryInfo.totalMem / (1024L * 1024L)).toInt()
+        val availableRamMb = (memoryInfo.availMem / (1024L * 1024L)).toInt()
 
         val metrics = context.resources.displayMetrics
         val refreshRate = runCatching {
@@ -75,6 +100,16 @@ object DeviceProfiler {
                 .filter { it.isNotBlank() && !it.equals("unknown", ignoreCase = true) }
                 .joinToString(" ")
         } else ""
+
+        val pm = context.packageManager
+        val features = pm.systemAvailableFeatures
+        val glesVersion = readGlEsVersion(features)
+        val vulkanSupported = runCatching {
+            pm.hasSystemFeature(PackageManager.FEATURE_VULKAN_HARDWARE_LEVEL) &&
+                pm.hasSystemFeature(PackageManager.FEATURE_VULKAN_HARDWARE_VERSION)
+        }.getOrDefault(false)
+        val vulkanApiVersion = readVulkanApiVersion(features, vulkanSupported)
+        val vulkanLevel = readVulkanLevel(features, vulkanSupported)
 
         val gl = readGlStrings()
         val vendor = gl.vendor
@@ -93,6 +128,8 @@ object DeviceProfiler {
             else -> null
         }
 
+        val maxHeap = runCatching { getMaxMemoryForSettings(context) }.getOrDefault(0)
+
         return DeviceProfile(
             totalRamMb = totalRamMb,
             cpuCores = Runtime.getRuntime().availableProcessors(),
@@ -104,18 +141,57 @@ object DeviceProfiler {
             screenWidthPx = maxOf(metrics.widthPixels, metrics.heightPixels),
             screenHeightPx = minOf(metrics.widthPixels, metrics.heightPixels),
             refreshRate = refreshRate,
-            glVersion = gl.version
+            glVersion = gl.version,
+            availableRamMb = availableRamMb,
+            lowMemoryFlag = memoryInfo.lowMemory,
+            maxHeapSettingMb = maxHeap,
+            shadingLanguage = gl.shadingLanguage,
+            eglVendor = gl.eglVendor,
+            eglVersion = gl.eglVersion,
+            glEsVersion = glesVersion,
+            vulkanSupported = vulkanSupported,
+            vulkanApiVersion = vulkanApiVersion,
+            vulkanLevel = vulkanLevel
         )
     }
 
+    /** Highest OpenGL ES version declared by the system, for example "3.2" */
+    private fun readGlEsVersion(features: Array<android.content.pm.FeatureInfo>?): String? {
+        val value = features?.map { it.reqGlEsVersion }?.filter { it > 0 }?.maxOrNull() ?: return null
+        val major = value shr 16
+        val minor = value and 0xFFFF
+        return "$major.$minor"
+    }
+
+    /** Vulkan API version from the system Vulkan feature, for example "1.3.0" */
+    private fun readVulkanApiVersion(features: Array<android.content.pm.FeatureInfo>?, supported: Boolean): String? {
+        if (!supported) return null
+        val value = features?.firstOrNull { it.name == PackageManager.FEATURE_VULKAN_HARDWARE_VERSION }
+            ?.version?.takeIf { it > 0 } ?: return null
+        val major = (value ushr 22) and 0x3FF
+        val minor = (value ushr 12) and 0x3FF
+        val patch = value and 0xFFF
+        return "$major.$minor.$patch"
+    }
+
+    private fun readVulkanLevel(features: Array<android.content.pm.FeatureInfo>?, supported: Boolean): Int? {
+        if (!supported) return null
+        return features?.firstOrNull { it.name == PackageManager.FEATURE_VULKAN_HARDWARE_LEVEL }
+            ?.version?.takeIf { it >= 0 }
+    }
+
     /**
-     * Returns GL_VENDOR, GL_RENDERER and GL_VERSION, with null fields when no EGL context could be created.
+     * Returns GL_VENDOR, GL_RENDERER, GL_VERSION and other driver strings.
+     * Null fields mean that no EGL context could be created.
      */
     private fun readGlStrings(): GlInfo {
-        val empty = GlInfo(null, null, null)
+        val empty = GlInfo(null, null, null, null, null, null, false)
         val display = EGL14.eglGetDisplay(EGL14.EGL_DEFAULT_DISPLAY)
         if (display == EGL14.EGL_NO_DISPLAY) return empty
         if (!EGL14.eglInitialize(display, null, 0, null, 0)) return empty
+
+        val eglVendor = runCatching { EGL14.eglQueryString(display, EGL14.EGL_VENDOR) }.getOrNull()
+        val eglVersion = runCatching { EGL14.eglQueryString(display, EGL14.EGL_VERSION) }.getOrNull()
 
         try {
             val configs = arrayOfNulls<EGLConfig>(1)
@@ -126,23 +202,37 @@ object DeviceProfiler {
                 0, configs, 0, 1, numConfigs, 0
             )
             val config = configs[0]
-            if (!chosen || numConfigs[0] == 0 || config == null) return empty
+            if (!chosen || numConfigs[0] == 0 || config == null) {
+                return empty.copy(eglVendor = eglVendor, eglVersion = eglVersion)
+            }
 
-            val context = EGL14.eglCreateContext(
-                display, config, EGL14.EGL_NO_CONTEXT,
-                intArrayOf(EGL14.EGL_CONTEXT_CLIENT_VERSION, 2, EGL14.EGL_NONE), 0
-            )
-            if (context == EGL14.EGL_NO_CONTEXT) return empty
+            //Try an OpenGL ES 3 context first, then fall back to ES 2
+            var context = EGL14.EGL_NO_CONTEXT
+            for (clientVersion in intArrayOf(3, 2)) {
+                context = EGL14.eglCreateContext(
+                    display, config, EGL14.EGL_NO_CONTEXT,
+                    intArrayOf(EGL14.EGL_CONTEXT_CLIENT_VERSION, clientVersion, EGL14.EGL_NONE), 0
+                )
+                if (context != EGL14.EGL_NO_CONTEXT) break
+            }
+            if (context == EGL14.EGL_NO_CONTEXT) {
+                return empty.copy(eglVendor = eglVendor, eglVersion = eglVersion)
+            }
 
             try {
                 if (!EGL14.eglMakeCurrent(display, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_SURFACE, context)) {
-                    return empty
+                    return empty.copy(eglVendor = eglVendor, eglVersion = eglVersion)
                 }
-                return GlInfo(
-                    GLES20.glGetString(GLES20.GL_VENDOR),
-                    GLES20.glGetString(GLES20.GL_RENDERER),
-                    GLES20.glGetString(GLES20.GL_VERSION)
+                val info = GlInfo(
+                    vendor = GLES20.glGetString(GLES20.GL_VENDOR),
+                    renderer = GLES20.glGetString(GLES20.GL_RENDERER),
+                    version = GLES20.glGetString(GLES20.GL_VERSION),
+                    shadingLanguage = GLES20.glGetString(GLES20.GL_SHADING_LANGUAGE_VERSION),
+                    eglVendor = eglVendor,
+                    eglVersion = eglVersion,
+                    contextCreated = true
                 )
+                return info
             } finally {
                 EGL14.eglMakeCurrent(display, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_CONTEXT)
                 EGL14.eglDestroyContext(display, context)
