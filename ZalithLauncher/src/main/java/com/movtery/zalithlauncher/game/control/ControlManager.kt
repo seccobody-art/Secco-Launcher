@@ -19,6 +19,7 @@
 package com.movtery.zalithlauncher.game.control
 
 import android.content.Context
+import com.movtery.zalithlauncher.context.copyAssetFile
 import com.movtery.zalithlauncher.game.control.pojav.PojavLayoutException
 import com.movtery.zalithlauncher.game.control.pojav.isPojavControlLayout
 import com.movtery.zalithlauncher.game.control.pojav.parsePojavControlLayout
