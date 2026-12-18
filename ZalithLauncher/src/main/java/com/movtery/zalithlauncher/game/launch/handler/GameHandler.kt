@@ -233,7 +233,7 @@ class GameHandler(
             KeyEvent.KEYCODE_VOLUME_UP
                  -> true
 
-            else -> (event.flags and KeyEvent.FLAG_FALLBACK) != KeyEvent.FALLBACK
+            else -> (event.flags and KeyEvent.FLAG_FALLBACK) != KeyEvent.FLAG_FALLBACK
         }
     }
 
