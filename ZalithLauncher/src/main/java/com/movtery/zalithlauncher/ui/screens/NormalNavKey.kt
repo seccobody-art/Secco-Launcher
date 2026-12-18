@@ -9,8 +9,8 @@
  *
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
- * See the GNU General Public License for more details.
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/gpl-3.0.txt>.
@@ -103,6 +103,10 @@ sealed interface NormalNavKey : TitledNavKey {
         /** 关于屏幕 */
         @Serializable data object AboutInfo : Settings {
             @Contextual override val title: AndroidStringText = androidText(R.string.settings_tab_info_about)
+        }
+        /** Secco performance mode page */
+        @Serializable data object SeccoPerformance : Settings {
+            @Contextual override val title: AndroidStringText = androidText(R.string.secco_performance_title)
         }
     }
 
