@@ -129,6 +129,14 @@ class GameHandler(
             if (version.vulkanModDetected) {
                 // VulkanMod 的菜单模糊会导致 Minecraft 的按钮和文字消失，关闭菜单背景模糊
                 set("menuBackgroundBlurriness", "0")
+                // VulkanMod 在 Android 上可能把自动 GUI 缩放算错，导致所有界面跑到屏幕外，这里固定为正常值
+                val guiScale = get("guiScale")
+                if (guiScale.isNullOrBlank() || guiScale == "0") {
+                    if (screenSize.width > 0 && screenSize.height > 0) {
+                        val scale = minOf(screenSize.width / 320, screenSize.height / 240).coerceIn(1, 4)
+                        set("guiScale", scale.toString())
+                    }
+                }
             }
 
             loadLanguage(version.getVersionInfo()!!.minecraftVersion)
@@ -225,7 +233,7 @@ class GameHandler(
             KeyEvent.KEYCODE_VOLUME_UP
                  -> true
 
-            else -> (event.flags and KeyEvent.FLAG_FALLBACK) != KeyEvent.FLAG_FALLBACK
+            else -> (event.flags and KeyEvent.FLAG_FALLBACK) != KeyEvent.FALLBACK
         }
     }
 
