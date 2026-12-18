@@ -15,6 +15,8 @@ plugin APK being installed.
   `libseccoglues.so` for each.
 - Kotlin/Gradle: `:ZalithLauncher:compileDebugKotlin` builds successfully with
   JDK 21 + Android SDK.
+- Verification: the fork logs `Initializing SeccoGlues ...` on load, so a
+  `logcat` filter on `SeccoGlues` confirms Minecraft loaded Secco Renderer.
 - Shipping: the prebuilt `.so` is large (~50 MB per ABI) and is not committed.
   Build it with `./build_seccoglues.sh` and place the output under
   `ZalithLauncher/src/main/jniLibs/<abi>/`, or wire it into the Gradle build
