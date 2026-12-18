@@ -42,7 +42,7 @@ object SeccoRenderer : ConfigurableRenderer {
     override val configSpec = rendererConfigSpec {
         fixedEnv(
             "LIBGL_ES" to "3",
-            "LIBGL_EGL" to "libseccoglues.so"
+            "LIBGL_EGL" to "libmobileglues.so"
         )
         switch(
             id = "sfpewLayer",
@@ -259,9 +259,9 @@ object SeccoRenderer : ConfigurableRenderer {
 
     override fun getDlopenLibrary(): Lazy<List<String>> = lazy { emptyList() }
 
-    override fun getRendererLibrary(): String = "libseccoglues.so"
+    override fun getRendererLibrary(): String = "libmobileglues.so"
 
-    override fun getRendererEGL(): String = "libseccoglues.so"
+    override fun getRendererEGL(): String = "libmobileglues.so"
 
     private fun writeSeccoConfig(seccoDir: File, fields: Map<String, ConfigScalar>) {
         val managedKeysFile = File(seccoDir, "launcher-keys")
