@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="secco_gpu_line">GPU: %1$s</string>
+    <string name="secco_driver_line">Driver: %1$s</string>
+    <string name="secco_driver_unknown">Unknown</string>
+    <string name="secco_ram_free">Free RAM: %1$d MB / %2$d MB</string>
+    <string name="secco_ram_warning">Memory state: %1$s. Close background apps before you start the game.</string>
+    <string name="secco_ram_normal">Normal</string>
+    <string name="secco_ram_high">Tight</string>
+    <string name="secco_ram_critical">Critical</string>
+</resources>
