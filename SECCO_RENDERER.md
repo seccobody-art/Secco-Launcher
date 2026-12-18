@@ -19,10 +19,11 @@ plugin APK being installed.
   `logcat` filter on `SeccoGlues` confirms Minecraft loaded Secco Renderer.
 - Benchmark API: `mg_secco_get_stats()` returns a JSON string with all
   redundant-bind skip counters, for automated benchmark/verification tools.
-- Shipping: the prebuilt `.so` is large (~50 MB per ABI) and is not committed.
-  Build it with `./build_seccoglues.sh` and place the output under
-  `ZalithLauncher/src/main/jniLibs/<abi>/`, or wire it into the Gradle build
-  via `externalNativeBuild`.
+  It is exported with default visibility.
+- Shipping: build with `./build_seccoglues.sh` (now strips to ~6 MB per ABI)
+  and commit the result under `ZalithLauncher/src/main/jniLibs/<abi>/`,
+  or wire it into the Gradle build via `externalNativeBuild`.
+  `mg_secco_get_stats()` is exported (visibility default) for benchmark tools.
 
 ## Concrete native optimizations (group 1)
 
