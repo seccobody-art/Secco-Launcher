@@ -9,8 +9,8 @@
  *
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
- * See the GNU General Public License for more details.
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/gpl-3.0.txt>.
@@ -19,16 +19,9 @@
 package com.movtery.zalithlauncher.game.control
 
 import android.content.Context
-import com.movtery.layer_controller.converter.convertPojavLayout
-import com.movtery.layer_controller.converter.isLegacyPojavLayout
-import com.movtery.layer_controller.layout.ControlLayout
-import com.movtery.layer_controller.layout.loadLayoutFromFile
-import com.movtery.layer_controller.layout.loadLayoutFromFileUncheck
-import com.movtery.layer_controller.layout.loadLayoutFromString
-import com.movtery.layer_controller.observable.ObservableControlLayout
-import com.movtery.layer_controller.utils.newRandomFileName
-import com.movtery.layer_controller.utils.saveToFile
-import com.movtery.zalithlauncher.context.copyAssetFile
+import com.movtery.zalithlauncher.game.control.pojav.PojavLayoutException
+import com.movtery.zalithlauncher.game.control.pojav.isPojavControlLayout
+import com.movtery.zalithlauncher.game.control.pojav.parsePojavControlLayout
 import com.movtery.zalithlauncher.path.PathManager
 import com.movtery.zalithlauncher.setting.AllSettings
 import com.movtery.zalithlauncher.utils.file.readString
@@ -50,6 +43,8 @@ private const val TAG = "ControlManager"
 
 /**
  * 控制布局管理者
+ *
+ * 只使用 Zalith Launcher 1 / Mojo Launcher / PojavLauncher 的布局格式。
  */
 object ControlManager {
     private val scope = CoroutineScope(Dispatchers.IO)
@@ -72,17 +67,22 @@ object ControlManager {
      */
     private fun getNewRandomFile() = File(PathManager.DIR_CONTROL_LAYOUTS, "${newRandomFileName()}.json")
 
+    private fun listLayoutFiles(): List<File> =
+        (PathManager.DIR_CONTROL_LAYOUTS.listFiles() ?: emptyArray())
+            .filter { file ->
+                file.isFile && file.exists() && file.extension.equals("json", true)
+            }
+
     /**
-     * 检查当前是否不存在控制布局，不存在则解压一份默认控制布局
+     * 检查当前是否不存在可用的控制布局，不存在则解压一份默认控制布局
      * @param context 访问assets的上下文
      */
     fun checkDefaultAndRefresh(context: Context) {
         scope.launch(Dispatchers.IO) {
-            val files = (PathManager.DIR_CONTROL_LAYOUTS.listFiles() ?: emptyArray())
-                .filter { file ->
-                    file.isFile && file.exists() && file.extension.equals("json", true)
-                }
-            if (files.isEmpty()) {
+            val hasSupported = listLayoutFiles().any { file ->
+                runCatching { isPojavControlLayout(file.readText()) }.getOrDefault(false)
+            }
+            if (!hasSupported) {
                 unpackDefaultControl(context)
             }
             refresh()
@@ -95,35 +95,27 @@ object ControlManager {
             _isRefreshing.update { true }
 
             _dataList.update { emptyList() }
-            PathManager.DIR_CONTROL_LAYOUTS.listFiles()?.mapNotNull { file ->
-                if (!(file.isFile && file.exists() && file.extension.equals("json", true))) return@mapNotNull null
-
-                var isSupport = true
-                val layout: ControlLayout = try {
-                    loadLayoutFromFile(file)
-                } catch (_: IllegalArgumentException) {
-                    isSupport = false
-                    runCatching {
-                        loadLayoutFromFileUncheck(file)
-                    }.onFailure { e ->
-                        Logger.warning(TAG, "Failed to load control layout! file = $file", e)
-                    }.getOrNull() ?: return@mapNotNull null
+            listLayoutFiles().mapNotNull { file ->
+                val jsonString = try {
+                    file.readText()
                 } catch (e: Exception) {
-                    Logger.warning(TAG, "Failed to load control layout! file = $file", e)
+                    Logger.warning(TAG, "Failed to read control layout! file = $file", e)
+                    return@mapNotNull null
+                }
+                val layout = try {
+                    parsePojavControlLayout(jsonString)
+                } catch (e: Exception) {
+                    Logger.warning(TAG, "Skip unsupported control layout! file = $file", e)
                     return@mapNotNull null
                 }
 
                 ControlData(
                     file = file,
-                    controlLayout = ObservableControlLayout(layout),
-                    isSupport = isSupport
+                    pojavLayout = layout
                 )
-            }?.let { list ->
+            }.let { list ->
                 _dataList.update {
-                    list.sortedBy {
-                        if (it.isSupport) it.controlLayout.info.name.default
-                        else it.file.name
-                    }
+                    list.sortedBy { it.file.name }
                 }
             }
             checkSettings()
@@ -184,30 +176,8 @@ object ControlManager {
     }
 
     /**
-     * 在协程内保存控制布局的数据
-     */
-    fun saveControl(
-        data: ControlData,
-        submitError: (Exception) -> Unit
-    ) {
-        scope.launch(Dispatchers.IO) {
-            if (!data.file.exists()) {
-                refresh()
-                return@launch
-            }
-            val layout = data.controlLayout.pack()
-            try {
-                layout.saveToFile(data.file)
-            } catch (e: Exception) {
-                submitError(e)
-//                FileUtils.deleteQuietly(data.file)
-            }
-            refresh()
-        }
-    }
-
-    /**
      * 尝试导入控制布局
+     * Zalith Launcher 1 / Mojo Launcher / PojavLauncher 布局原样保存，不做转换
      */
     suspend fun importControl(
         inputStream: InputStream,
@@ -219,15 +189,14 @@ object ControlManager {
         try {
             inputStream.use { stream ->
                 val jsonString = stream.readString()
-                //Zalith Launcher 1 / Mojo Launcher / PojavLauncher layouts are converted on import
-                val layout = if (isLegacyPojavLayout(jsonString)) {
-                    convertPojavLayout(jsonString)
-                } else {
-                    loadLayoutFromString(jsonString)
-                }
-                layout.saveToFile(file)
+                parsePojavControlLayout(jsonString)
+                file.parentFile?.mkdirs()
+                file.writeText(jsonString)
             }
             onFinished()
+        } catch (e: PojavLayoutException) {
+            FileUtils.deleteQuietly(file)
+            onSerializationError(e)
         } catch (e: SerializationException) {
             FileUtils.deleteQuietly(file)
             onSerializationError(e)
@@ -237,3 +206,6 @@ object ControlManager {
         }
     }
 }
+
+private fun newRandomFileName(): String =
+    com.movtery.layer_controller.utils.newRandomFileName()

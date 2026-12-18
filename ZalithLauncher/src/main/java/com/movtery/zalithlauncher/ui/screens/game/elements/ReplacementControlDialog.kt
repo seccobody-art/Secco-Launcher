@@ -89,7 +89,7 @@ private fun ReplacementControlDialog(
             itemLayout = { item, isCurrent, onClick ->
                 SimpleListItem(
                     selected = isCurrent,
-                    itemName = item.controlLayout.info.name.translate(locale).orUnspecified(),
+                    itemName = item.displayName,
                     modifier = Modifier.fillMaxWidth(),
                     onClick = onClick
                 )

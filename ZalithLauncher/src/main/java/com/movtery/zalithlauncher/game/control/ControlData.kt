@@ -9,8 +9,8 @@
  *
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
- * See the GNU General Public License for more details.
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/gpl-3.0.txt>.
@@ -18,7 +18,7 @@
 
 package com.movtery.zalithlauncher.game.control
 
-import com.movtery.layer_controller.observable.ObservableControlLayout
+import com.movtery.zalithlauncher.game.control.pojav.PojavControlLayout
 import java.io.File
 
 /**
@@ -26,6 +26,14 @@ import java.io.File
  */
 data class ControlData(
     val file: File,
-    val controlLayout: ObservableControlLayout,
+    val pojavLayout: PojavControlLayout,
     val isSupport: Boolean = true
-)
+) {
+    /** Layout name shown in lists, taken from the file name */
+    val displayName: String
+        get() = file.nameWithoutExtension
+
+    /** Alias kept for existing callers that use the old property name */
+    val name: String
+        get() = displayName
+}
