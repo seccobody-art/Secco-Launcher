@@ -20,6 +20,8 @@ enum {
     SECCO_OPT_CLEAR = 5,
     SECCO_OPT_DRAW = 6,
     SECCO_OPT_MEMLOG = 7,
+    SECCO_OPT_PROF = 8,
+    SECCO_OPT_GPUTIMER = 9,
 };
 
 enum {

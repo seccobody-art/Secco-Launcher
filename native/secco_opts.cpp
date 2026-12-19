@@ -3,6 +3,7 @@
 #include "secco_opts.h"
 
 #include "config.h"
+#include "secco_prof.h"
 #include "../includes.h"
 #include "../gl/log.h"
 
@@ -48,8 +49,9 @@ int env_flag(int bit)
     static const char* const keys[] = {
         "seccoOptVao", "seccoOptFbo", "seccoOptBuffer", "seccoOptUniform",
         "seccoOptTexSub", "seccoOptClear", "seccoOptDraw", "seccoOptMemLog",
+        "seccoOptProf", "seccoOptGpuTimer",
     };
-    if (bit < 0 || bit >= 8) return 0;
+    if (bit < 0 || bit >= 10) return 0;
     int v = secco_config_get_flag(keys[bit]);
     return v > 0 ? 1 : 0;
 }
@@ -97,7 +99,7 @@ extern "C" void secco_opts_init(void)
 {
     if (g_inited.exchange(true)) return;
     uint32_t mask = 0;
-    for (int bit = 0; bit < 8; ++bit) {
+    for (int bit = 0; bit < 10; ++bit) {
         if (env_flag(bit)) mask |= (1u << bit);
     }
     g_mask.store(mask);
@@ -105,6 +107,7 @@ extern "C" void secco_opts_init(void)
         g_total[i].store(0);
         g_skipped[i].store(0);
     }
+    secco_prof_init();
 }
 
 extern "C" uint32_t secco_opts_mask(void)
@@ -123,11 +126,13 @@ extern "C" void secco_opts_log(void)
 {
     uint32_t m = secco_opts_mask();
     __android_log_print(ANDROID_LOG_INFO, RENDERERNAME,
-                        "[secco] opts=0x%x vao=%u fbo=%u buffer=%u uniform=%u texsub=%u clear=%u draw=%u memlog=%u",
+                        "[secco] opts=0x%x vao=%u fbo=%u buffer=%u uniform=%u texsub=%u clear=%u draw=%u memlog=%u "
+                        "prof=%u gputimer=%u",
                         m, (m >> SECCO_OPT_VAO) & 1u, (m >> SECCO_OPT_FBO) & 1u,
                         (m >> SECCO_OPT_BUFFER) & 1u, (m >> SECCO_OPT_UNIFORM) & 1u,
                         (m >> SECCO_OPT_TEXSUB) & 1u, (m >> SECCO_OPT_CLEAR) & 1u,
-                        (m >> SECCO_OPT_DRAW) & 1u, (m >> SECCO_OPT_MEMLOG) & 1u);
+                        (m >> SECCO_OPT_DRAW) & 1u, (m >> SECCO_OPT_MEMLOG) & 1u,
+                        (m >> SECCO_OPT_PROF) & 1u, (m >> SECCO_OPT_GPUTIMER) & 1u);
 }
 
 extern "C" void secco_stat_total(int kind)
@@ -150,6 +155,7 @@ extern "C" void secco_stats_reset(void)
         g_skipped[i].store(0);
     }
     g_memlog_draws.store(0);
+    secco_prof_reset();
 }
 
 extern "C" __attribute__((visibility("default"))) const char* mg_secco_get_stats(void)
@@ -197,6 +203,7 @@ void secco_context_reset(void)
     g_buf_shadow_count = 0;
     extern void mg_secco_uniform_cache_reset(void);
     mg_secco_uniform_cache_reset();
+    secco_prof_context_reset();
 }
 
 int secco_shadow_vao_try_skip(unsigned int app_vao)

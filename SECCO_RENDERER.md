@@ -114,6 +114,86 @@ Rules of this build:
 
 Real device verification is still required. No FPS number is claimed here.
 
+## Chunk pipeline profiler (measurement phase)
+
+Chunk loading and camera-turn hitches are measured first; nothing in this
+phase changes the Sodium chunk renderer or the GL call sequence. Two more
+flags, both **off by default**, add the profiler:
+
+- `seccoOptProf` (`SECCO_OPTS` bit `256`) — frame, upload, sync and thread
+  accounting.
+- `seccoOptGpuTimer` (`SECCO_OPTS` bit `512`) — GL timer queries around buffer
+  uploads. It only runs when `seccoOptProf` is also on. It needs
+  `GL_EXT_disjoint_timer_query` and `enableExtTimerQuery` in the renderer
+  settings (default on). If either is missing, GPU numbers stay at 0 and the
+  rest keeps working. Timer queries add a small GPU cost, so compare against a
+  run with only the profiler on.
+
+Both are also `Diag:` switches in Secco Renderer settings
+(`seccoOptProf`, `seccoOptGpuTimer`). Startup now logs them in
+`[secco] opts=0x... prof=... gputimer=...`.
+
+### What is measured and where
+
+| Question | Measurement | Source |
+| --- | --- | --- |
+| Chunk upload cost on the render thread | CPU time inside `glBufferData`, `glBufferSubData`, `glMapBufferRange`, `glMapBuffer`, `glUnmapBuffer`, `glFlushMappedBufferRange`, `glBufferStorage`; call and byte counts | `gl/buffer.cpp` |
+| GPU upload time vs CPU meshing time | GPU time of each upload from one `GL_TIME_ELAPSED_EXT` query per upload (pool of 32, never nested in an app query); builder thread CPU time from `/proc/self/task` | `config/secco_prof.cpp`, `gl/gl_native.cpp` query tracking |
+| CPU chunk meshing time | Sum of CPU time of threads whose name contains `chunk`, `sodium` or `builder` (Sodium builder threads in the same Android process); busy % = CPU / (seen threads × time) | `config/secco_prof.cpp` thread sampler, every 250 ms |
+| Build queue wait (proxy) | Builder threads busy near 100% during slow frames = CPU meshing saturated (jobs wait in the build queue); builders idle while frames stall = wait is in upload/sync on the render thread | builder busy % in `[secco-prof]` |
+| Render thread sync waits | `glFinish`, `glClientWaitSync`, `glWaitSync` call count and wait time; only those three block the CPU | `gl/gl_native.cpp` |
+| Frame time distribution | Frame interval between presented frames: p50/p90/p99 and 1% low (mean of slowest 1%), split into loading frames (`upload bytes >= threshold`, default 64 KiB) and idle frames | `egl/egl.cpp` swap paths |
+| Allocation waste | `glBufferData` / `glBufferStorage` call and byte totals, `realloc` = `glBufferData` on a buffer that already had a size | `gl/buffer.cpp` |
+| Draw cost context | Draw and multi-draw call count per frame | `gl/drawing.cpp`, `gl/multidraw.cpp`, `gl/gl_native.cpp` |
+
+Environment overrides (optional, for long runs): `SECCO_PROF_FRAMES` (30–512,
+default 300 frames per log window), `SECCO_PROF_UPLOAD_KB` (default 64).
+
+### Log format
+
+One line every window (default 300 frames, about 2 s at 150 FPS):
+
+```
+[secco-prof] win frames=300 fps=... p50_ms= p90_ms= p99_ms= low1_fps= |
+loading(thresh_kb=64) frames= p50_ms= p99_ms= low1_fps= | idle frames= ... |
+upload calls_f= kb_s= cpu_ms_f= gpu_ms_f= | alloc_kb_s= realloc= | map_f= |
+sync calls= wait_ms= max_ms= | draws_f= swap_ms_f= | builders threads= busy_pct= cpu_ms_s= | render_cpu_ms_s=
+```
+
+(real output is one line; wrapped here for reading). `cpu_ms_f` is CPU time
+spent inside upload calls per frame, `gpu_ms_f` is the GPU time of the same
+uploads from timer queries. `sync wait_ms` is per frame, `max_ms` is the
+slowest single wait in the window. `builders cpu_ms_s` and `render_cpu_ms_s`
+are CPU milliseconds per second of wall time.
+
+`mg_secco_get_prof()` returns the same data as JSON (cumulative counters plus
+the last window summary) for benchmark tools.
+
+### How to find the bottleneck (Galaxy A23, same world and settings)
+
+1. Turn on `Diag: chunk pipeline profiler` only. Fly straight for 20 s while
+   new chunks load, then stand still and turn the camera for 20 s. Capture
+   `adb logcat -s SeccoGlues | grep secco-prof`.
+2. During loading frames: if `loading p99_ms` is much higher than
+   `loading p50_ms` and `upload cpu_ms_f` / `gpu_ms_f` are small while
+   `builders busy_pct` is high, the stall is CPU meshing (build queue). If
+   `upload cpu_ms_f` or `sync wait_ms` is high and builders are not busy, the
+   stall is on the render thread (upload allocation or a driver sync).
+3. Compare `low1_fps` for loading and idle frames. A large gap means the hitch
+   is tied to chunk uploads so the GL path needs work. A small gap with low
+   values in both means the camera/idle path needs work.
+4. Check `alloc kb_s` and `realloc`: high `realloc` means meshes keep
+   re-allocating existing buffers instead of reusing or orphaning them.
+5. Then turn on `Diag: GPU upload timer` in the same route and compare
+   `gpu_ms_f` with `cpu_ms_f`. Large `gpu_ms_f` with small `cpu_ms_f` means the
+   GPU upload is the cost; large `cpu_ms_f` with small `gpu_ms_f` means the
+   driver call / sync wait is the cost.
+6. Every later optimization gets its own flag and is tested against this
+   baseline one at a time.
+
+Real device numbers are not available in the build environment; nothing here
+is a measured result yet.
+
 ## Limitations
 
 - Skips only apply when the same object/state is re-used. Internal paths that
@@ -127,5 +207,7 @@ Real device verification is still required. No FPS number is claimed here.
 
 - Texture upload redundancy detection beyond empty-region guard.
 - Render-thread batching of additional uniform writes.
-- Chunk rendering algorithm changes (requires benchmark data).
+- Chunk rendering algorithm changes (requires profiler data).
+- Chunk upload optimizations after profiling (for example buffer orphaning or
+  upload batching); each one must be flag-gated and measured.
 - Frame pacing changes (launcher-side, not native).

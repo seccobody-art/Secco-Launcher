@@ -1383,4 +1383,8 @@
     <string name="renderer_config_secco_opt_draw_desc">Sayı veya örnek sayısı sıfır ya da negatifse glDrawElements sürücü çağrısını atla.</string>
     <string name="renderer_config_secco_opt_memlog_title">Teşhis: bellek günlüğü</string>
     <string name="renderer_config_secco_opt_memlog_desc">Her 600 çizimde RSS, tepe RSS ve atlama sayaçlarını logcat satırına yaz. Çizimi değiştirmez.</string>
+    <string name="renderer_config_secco_opt_prof_title">Teşhis: chunk işlem hattı profili</string>
+    <string name="renderer_config_secco_opt_prof_desc">Her 300 karede kare süresi, chunk yükleme, senkronizasyon beklemesi ve builder CPU istatistiklerini logcat satırına yaz. Çizimi değiştirmez.</string>
+    <string name="renderer_config_secco_opt_gputimer_title">Teşhis: GPU yükleme zamanlayıcısı</string>
+    <string name="renderer_config_secco_opt_gputimer_desc">Arabellek yüklemelerinin GPU süresini ölçmek için GL zamanlayıcı sorguları kullan. Chunk profili açık olmalı. Küçük GPU yükü ekler.</string>
 </resources>

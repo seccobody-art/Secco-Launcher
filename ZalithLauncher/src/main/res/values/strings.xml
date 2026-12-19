@@ -3222,4 +3222,8 @@
     <string name="renderer_config_secco_opt_draw_desc">Skip glDrawElements driver call when count or instance count is zero or less.</string>
     <string name="renderer_config_secco_opt_memlog_title">Diag: memory log</string>
     <string name="renderer_config_secco_opt_memlog_desc">Write RSS, peak RSS and skip counters to logcat every 600 draws. Does not change rendering.</string>
+    <string name="renderer_config_secco_opt_prof_title">Diag: chunk pipeline profiler</string>
+    <string name="renderer_config_secco_opt_prof_desc">Log frame time, chunk upload, sync wait and builder CPU statistics every 300 frames. Does not change rendering.</string>
+    <string name="renderer_config_secco_opt_gputimer_title">Diag: GPU upload timer</string>
+    <string name="renderer_config_secco_opt_gputimer_desc">Use GL timer queries to measure GPU time of buffer uploads. Needs the chunk profiler. Adds small GPU overhead.</string>
 </resources>

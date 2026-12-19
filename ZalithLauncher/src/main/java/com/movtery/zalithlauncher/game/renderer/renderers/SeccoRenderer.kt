@@ -293,6 +293,20 @@ object SeccoRenderer : ConfigurableRenderer {
             default = false,
             target = ConfigTarget.JsonField("seccoOptMemLog")
         )
+        switch(
+            id = "seccoOptProf",
+            title = R.string.renderer_config_secco_opt_prof_title,
+            description = R.string.renderer_config_secco_opt_prof_desc,
+            default = false,
+            target = ConfigTarget.JsonField("seccoOptProf")
+        )
+        switch(
+            id = "seccoOptGpuTimer",
+            title = R.string.renderer_config_secco_opt_gputimer_title,
+            description = R.string.renderer_config_secco_opt_gputimer_desc,
+            default = false,
+            target = ConfigTarget.JsonField("seccoOptGpuTimer")
+        )
     }
 
     override val legacyConfigKeys: List<String> = listOf("builtin:seccorenderer")
