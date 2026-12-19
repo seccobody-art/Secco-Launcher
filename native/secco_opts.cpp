@@ -6,6 +6,9 @@
 #include "secco_prof.h"
 #include "../includes.h"
 #include "../gl/log.h"
+#include "../gl/secco_ring.h"
+#include "../gl/secco_state.h"
+#include "../gles/loader.h"
 
 #include <atomic>
 #include <stdio.h>
@@ -50,8 +53,9 @@ int env_flag(int bit)
         "seccoOptVao", "seccoOptFbo", "seccoOptBuffer", "seccoOptUniform",
         "seccoOptTexSub", "seccoOptClear", "seccoOptDraw", "seccoOptMemLog",
         "seccoOptProf", "seccoOptGpuTimer",
+        "seccoOptMdi", "seccoOptState", "seccoOptPersistent", "seccoOptArena",
     };
-    if (bit < 0 || bit >= 10) return 0;
+    if (bit < 0 || bit >= 14) return 0;
     int v = secco_config_get_flag(keys[bit]);
     return v > 0 ? 1 : 0;
 }
@@ -99,7 +103,7 @@ extern "C" void secco_opts_init(void)
 {
     if (g_inited.exchange(true)) return;
     uint32_t mask = 0;
-    for (int bit = 0; bit < 10; ++bit) {
+    for (int bit = 0; bit < 14; ++bit) {
         if (env_flag(bit)) mask |= (1u << bit);
     }
     g_mask.store(mask);
@@ -127,12 +131,14 @@ extern "C" void secco_opts_log(void)
     uint32_t m = secco_opts_mask();
     __android_log_print(ANDROID_LOG_INFO, RENDERERNAME,
                         "[secco] opts=0x%x vao=%u fbo=%u buffer=%u uniform=%u texsub=%u clear=%u draw=%u memlog=%u "
-                        "prof=%u gputimer=%u",
+                        "prof=%u gputimer=%u mdi=%u state=%u persistent=%u arena=%u",
                         m, (m >> SECCO_OPT_VAO) & 1u, (m >> SECCO_OPT_FBO) & 1u,
                         (m >> SECCO_OPT_BUFFER) & 1u, (m >> SECCO_OPT_UNIFORM) & 1u,
                         (m >> SECCO_OPT_TEXSUB) & 1u, (m >> SECCO_OPT_CLEAR) & 1u,
                         (m >> SECCO_OPT_DRAW) & 1u, (m >> SECCO_OPT_MEMLOG) & 1u,
-                        (m >> SECCO_OPT_PROF) & 1u, (m >> SECCO_OPT_GPUTIMER) & 1u);
+                        (m >> SECCO_OPT_PROF) & 1u, (m >> SECCO_OPT_GPUTIMER) & 1u,
+                        (m >> SECCO_OPT_MDI) & 1u, (m >> SECCO_OPT_STATE) & 1u,
+                        (m >> SECCO_OPT_PERSIST) & 1u, (m >> SECCO_OPT_ARENA) & 1u);
 }
 
 extern "C" void secco_stat_total(int kind)
@@ -204,6 +210,40 @@ void secco_context_reset(void)
     extern void mg_secco_uniform_cache_reset(void);
     mg_secco_uniform_cache_reset();
     secco_prof_context_reset();
+    secco_ring_context_reset();
+    secco_state_reset();
+}
+
+extern "C" __attribute__((visibility("default"))) const char* mg_secco_get_caps(void)
+{
+    static char out[1400];
+    const int major = g_gles_caps.major;
+    const int minor = g_gles_caps.minor;
+    const int has_es31 = (major > 3) || (major == 3 && minor >= 1);
+    const int has_es32 = (major > 3) || (major == 3 && minor >= 2);
+    const int mdi = (g_gles_caps.GL_EXT_multi_draw_indirect != 0 && GLES.glMultiDrawElementsIndirectEXT != nullptr) ? 1 : 0;
+    const int mdi_arrays = (g_gles_caps.GL_EXT_multi_draw_indirect != 0 && GLES.glMultiDrawArraysIndirectEXT != nullptr) ? 1 : 0;
+    const int buffer_storage = (g_gles_caps.GL_EXT_buffer_storage != 0 && GLES.glBufferStorageEXT != nullptr) ? 1 : 0;
+    const int basevertex = ((g_gles_caps.GL_EXT_draw_elements_base_vertex || g_gles_caps.GL_OES_draw_elements_base_vertex || has_es32) &&
+                            GLES.glDrawElementsBaseVertex != nullptr) ? 1 : 0;
+    int ssbo_blocks = 0;
+    if (has_es31 && GLES.glDispatchCompute && GLES.glGetIntegerv) {
+        GLES.glGetIntegerv(GL_MAX_COMPUTE_SHADER_STORAGE_BLOCKS, &ssbo_blocks);
+    }
+    const int compute = (has_es31 && GLES.glDispatchCompute && ssbo_blocks >= 4) ? 1 : 0;
+    unsigned long long ru = 0, rb = 0, rw = 0, rf = 0;
+    int rmode = 0;
+    secco_ring_get_stats(&ru, &rb, &rw, &rf, &rmode);
+    snprintf(out, sizeof(out),
+             "{\"opts\":%u,\"es_major\":%d,\"es_minor\":%d,\"mdi\":%d,\"mdi_arrays\":%d,"
+             "\"compute\":%d,\"ssbo_blocks\":%d,\"buffer_storage\":%d,\"basevertex\":%d,"
+             "\"ring_mode\":%d,\"ring_uploads\":%llu,\"ring_bytes\":%llu,\"ring_wraps\":%llu,\"ring_fallbacks\":%llu,"
+             "\"state_skips\":%llu,\"state_opt\":%u,\"mdi_opt\":%u,\"persistent_opt\":%u,\"arena_opt\":%u}",
+             secco_opts_mask(), major, minor, mdi, mdi_arrays, compute, ssbo_blocks, buffer_storage, basevertex,
+             rmode, ru, rb, rw, rf, secco_state_skips(),
+             (secco_opts_mask() >> SECCO_OPT_STATE) & 1u, (secco_opts_mask() >> SECCO_OPT_MDI) & 1u,
+             (secco_opts_mask() >> SECCO_OPT_PERSIST) & 1u, (secco_opts_mask() >> SECCO_OPT_ARENA) & 1u);
+    return out;
 }
 
 int secco_shadow_vao_try_skip(unsigned int app_vao)

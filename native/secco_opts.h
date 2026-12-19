@@ -22,6 +22,11 @@ enum {
     SECCO_OPT_MEMLOG = 7,
     SECCO_OPT_PROF = 8,
     SECCO_OPT_GPUTIMER = 9,
+    // Drawing engine (category 1) flags. All default to OFF.
+    SECCO_OPT_MDI = 10,      // prefer glMultiDrawElementsIndirectEXT when available
+    SECCO_OPT_STATE = 11,    // skip repeated depth/blend/cull/scissor/clear state calls
+    SECCO_OPT_PERSIST = 12,  // persistent-mapped internal upload ring (needs EXT_buffer_storage)
+    SECCO_OPT_ARENA = 13,    // single large arena for internal command/index uploads
 };
 
 enum {
@@ -49,6 +54,10 @@ void secco_stats_reset(void);
 
 // Returns a JSON string with counters and memory readings. Exported.
 const char* mg_secco_get_stats(void);
+
+// Returns a JSON string with driver capability detection (multi-draw indirect,
+// compute/SSBO, buffer storage) and ring/state cache counters. Exported.
+const char* mg_secco_get_caps(void);
 
 #ifdef __cplusplus
 }

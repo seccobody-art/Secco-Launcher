@@ -194,6 +194,74 @@ the last window summary) for benchmark tools.
 Real device numbers are not available in the build environment; nothing here
 is a measured result yet.
 
+## Category 1: drawing engine (14 features)
+
+All category 1 work is flag-gated and **off by default**. Sodium's chunk mesher
+and its draw order are not changed. No device test was run in this phase; no
+FPS number is claimed here.
+
+New flags (config.json keys, `SECCO_OPTS` bits, `Draw:` switches in the
+renderer settings):
+
+- `seccoOptMdi` (bit 10, `1024`) — prefer batched multi-draw indirect.
+- `seccoOptState` (bit 11, `2048`) — skip repeated state calls.
+- `seccoOptPersistent` (bit 12, `4096`) — persistent-mapped internal upload
+  ring. Needs `GL_EXT_buffer_storage`.
+- `seccoOptArena` (bit 13, `8192`) — single large arena for internal uploads.
+
+Startup now logs these in `[secco] opts=0x... mdi=... state=... persistent=... arena=...`.
+`mg_secco_get_caps()` is exported and returns a JSON string with driver
+capability detection and the new counters:
+`opts`, `es_major`, `es_minor`, `mdi`, `mdi_arrays`, `compute`, `ssbo_blocks`,
+`buffer_storage`, `basevertex`, `ring_mode`, `ring_uploads`, `ring_bytes`,
+`ring_wraps`, `ring_fallbacks`, `state_skips`, `state_opt`, `mdi_opt`,
+`persistent_opt`, `arena_opt`.
+
+### Status of the 14 features
+
+| # | Feature | Status | What was done / why not |
+| --- | --- | --- | --- |
+| 1 | Multi-Draw Indirect | Implemented (flag) | `seccoOptMdi` makes `glMultiDrawElements` and `glMultiDrawElementsBaseVertex` use the existing `GL_EXT_multi_draw_indirect` path when the extension string and entry point are present. Validation, the restart rewrite and the normal backend fallback chain stay active. |
+| 2 | GPU visibility culling | Not applied (detection only) | `mg_secco_get_caps()` reports ES version, compute shader entry point and SSBO block count. A GL wrapper sees no per-draw bounds or world data, so a compute pass cannot test visibility here. CPU side stays with Sodium. |
+| 3 | Hi-Z occlusion culling | Deferred | Needs a depth buffer readback or app-side geometry bounds; doing it in the wrapper would add GPU sync (the profiler is there to find those) and risk dropping visible chunks on camera turns. |
+| 4 | Frustum culling | Kept in Sodium | Sodium already culls chunks by frustum before drawing. No second system was added. |
+| 5 | Cave / BFS visibility culling | Deferred | The wrapper has no access to Minecraft world or block data. Forcing it would need Sodium/mods changes, which this phase must not make. |
+| 6 | Persistent mapped buffer | Partly implemented (flag) | `seccoOptPersistent` + `seccoOptArena` drive a 3-slice, 256 KiB each internal ring created with `glBufferStorageEXT` and mapped once with persistent + coherent flags. Used for multi-draw command lists and rebased index streams. If mapping fails or the driver lacks `GL_EXT_buffer_storage`, it falls back to the arena or the legacy buffer. Application buffers are not changed. |
+| 7 | Triple buffering | Deferred (swap chain) | Android's EGL swap chain depth is controlled by SurfaceFlinger, not by the GL client. The internal ring uses three slices with fences to avoid overwriting in-flight uploads, but the display swap chain is not changed. |
+| 8 | Single large arena buffer | Partly implemented (flag) | `seccoOptArena` places internal command/index uploads in one 768 KiB GL buffer with 16-byte/4-byte alignment and a per-slice fence check, instead of reallocating a scratch buffer per call. If the next slice is still in use, that upload uses the old path (no blocking wait). Application geometry buffers are not sub-allocated. |
+| 9 | Solid / cutout / translucent split | Deferred | The render layer is chosen by Sodium/Minecraft before GL calls arrive; the wrapper cannot tell block render types apart without guessing. Existing FBO/depth/blend behavior is unchanged. |
+| 10 | Near translucent sorting | Deferred | Sorting is done by the game on the CPU. The wrapper sees only draw calls and indices, not chunk distance or layer type. |
+| 11 | Depth pre-pass | Deferred | Would duplicate draws from the wrapper and add GPU fill cost. On Adreno 610 (low bandwidth) it is not obviously a win, and it needs the profiler data first. |
+| 12 | Six-direction separate mesh | Deferred | Mesh layout belongs to the Sodium chunk mesher. Not changed, per the Sodium rule. |
+| 13 | Region based drawing (8x4x8) | Deferred | Same reason as 12: regions are built by the mesher, and the wrapper has no chunk section data. |
+| 14 | State change reduction | Partly implemented (flag) | `seccoOptState` caches depth func/mask/range, color mask, blend func/equation (single and separate), cull face, front face, polygon offset, line width, scissor, clear depth/stencil and stencil state. Cache drops on context switch and on the direct `glClearDepth` path. Viewport and clear color are deliberately not cached because the FSR1 path changes them directly. Existing VAO/FBO/buffer/uniform flags are unchanged and still separate. |
+
+### Ring safety rules
+
+- Only internal frontend buffers use the ring; application buffer objects keep
+  their exact GL semantics.
+- Three 256 KiB slices. A slice gets a `glFenceSync` when it is left. The next
+  slice is reused only after a non-blocking `glClientWaitSync` says the fence
+  signalled. Otherwise that upload falls back, so the CPU never stalls and
+  never writes over data the GPU is reading.
+- Ring names reset on context switch. The `GL_COPY_WRITE_BUFFER` binding used to
+  create and fill the arena is restored and its shadow invalidated.
+- When a backend falls back or the ring cannot serve a call, the result is the
+  same draw as upstream. Ring counters are visible in `mg_secco_get_caps()`.
+
+### Known compatibility risks
+
+- `seccoOptMdi` forces the indirect multi-draw backend even when the user set a
+  different `multidrawOrder`. On a driver that advertises
+  `GL_EXT_multi_draw_indirect` but silently rejects the call, geometry could be
+  missing; test it on the A23 before keeping it on.
+- The ring uses 768 KiB of GPU memory when `seccoOptArena` or
+  `seccoOptPersistent` is on. If persistent mapping fails on a device, it falls
+  back and logs one warning.
+- `seccoOptState` assumes internal direct-driver state writes restore their
+  previous values. `gl/gl.cpp` depth-clear and `gl/texture.cpp` clear guards do;
+  FSR1 clear color and viewport are excluded from the cache for that reason.
+
 ## Limitations
 
 - Skips only apply when the same object/state is re-used. Internal paths that

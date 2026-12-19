@@ -3226,4 +3226,13 @@
     <string name="renderer_config_secco_opt_prof_desc">Log frame time, chunk upload, sync wait and builder CPU statistics every 300 frames. Does not change rendering.</string>
     <string name="renderer_config_secco_opt_gputimer_title">Diag: GPU upload timer</string>
     <string name="renderer_config_secco_opt_gputimer_desc">Use GL timer queries to measure GPU time of buffer uploads. Needs the chunk profiler. Adds small GPU overhead.</string>
+    <!-- Secco category 1: drawing engine (default off) -->
+    <string name="renderer_config_secco_opt_mdi_title">Draw: multi-draw indirect</string>
+    <string name="renderer_config_secco_opt_mdi_desc">Prefer the batched indirect multi-draw path when the driver supports it. Falls back to the configured backend on failure.</string>
+    <string name="renderer_config_secco_opt_state_title">Draw: skip repeated state calls</string>
+    <string name="renderer_config_secco_opt_state_desc">Skip repeated depth, blend, cull, scissor and clear state calls when the value did not change.</string>
+    <string name="renderer_config_secco_opt_persistent_title">Draw: persistent mapped upload ring</string>
+    <string name="renderer_config_secco_opt_persistent_desc">Use a persistent-mapped buffer for internal multi-draw and index uploads. Needs GL_EXT_buffer_storage; otherwise the normal path is used.</string>
+    <string name="renderer_config_secco_opt_arena_title">Draw: single large arena buffer</string>
+    <string name="renderer_config_secco_opt_arena_desc">Place internal multi-draw and index uploads in one large buffer instead of allocating per call. Uses fences to avoid overwriting data in use.</string>
 </resources>

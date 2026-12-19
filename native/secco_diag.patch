@@ -1,5 +1,5 @@
 diff --git a/MobileGlues-cpp/CMakeLists.txt b/MobileGlues-cpp/CMakeLists.txt
-index 6a76915..c54b499 100644
+index 6a76915..f1e798f 100644
 --- a/MobileGlues-cpp/CMakeLists.txt
 +++ b/MobileGlues-cpp/CMakeLists.txt
 @@ -1,5 +1,5 @@
@@ -9,12 +9,14 @@ index 6a76915..c54b499 100644
  enable_language(CXX)
  set(CMAKE_CXX_STANDARD 20)
  set(CMAKE_CXX_STANDARD_REQUIRED ON)
-@@ -127,6 +127,8 @@ add_library(${CMAKE_PROJECT_NAME} SHARED
+@@ -127,6 +127,10 @@ add_library(${CMAKE_PROJECT_NAME} SHARED
      config/gpu_utils.cpp
      config/settings.cpp
      config/stats.cpp
 +    config/secco_opts.cpp
 +    config/secco_prof.cpp
++        gl/secco_ring.cpp
++        gl/secco_state.cpp
  )
  
  target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
@@ -54,10 +56,10 @@ index 972948a..c7e3578 100644
  #ifdef __cplusplus
 diff --git a/MobileGlues-cpp/config/secco_opts.cpp b/MobileGlues-cpp/config/secco_opts.cpp
 new file mode 100644
-index 0000000..e9d0e3e
+index 0000000..6809c2d
 --- /dev/null
 +++ b/MobileGlues-cpp/config/secco_opts.cpp
-@@ -0,0 +1,304 @@
+@@ -0,0 +1,344 @@
 +// Secco diagnostic options and state shadows.
 +// SPDX-License-Identifier: LGPL-2.1-only
 +#include "secco_opts.h"
@@ -66,6 +68,9 @@ index 0000000..e9d0e3e
 +#include "secco_prof.h"
 +#include "../includes.h"
 +#include "../gl/log.h"
++#include "../gl/secco_ring.h"
++#include "../gl/secco_state.h"
++#include "../gles/loader.h"
 +
 +#include <atomic>
 +#include <stdio.h>
@@ -110,8 +115,9 @@ index 0000000..e9d0e3e
 +        "seccoOptVao", "seccoOptFbo", "seccoOptBuffer", "seccoOptUniform",
 +        "seccoOptTexSub", "seccoOptClear", "seccoOptDraw", "seccoOptMemLog",
 +        "seccoOptProf", "seccoOptGpuTimer",
++        "seccoOptMdi", "seccoOptState", "seccoOptPersistent", "seccoOptArena",
 +    };
-+    if (bit < 0 || bit >= 10) return 0;
++    if (bit < 0 || bit >= 14) return 0;
 +    int v = secco_config_get_flag(keys[bit]);
 +    return v > 0 ? 1 : 0;
 +}
@@ -159,7 +165,7 @@ index 0000000..e9d0e3e
 +{
 +    if (g_inited.exchange(true)) return;
 +    uint32_t mask = 0;
-+    for (int bit = 0; bit < 10; ++bit) {
++    for (int bit = 0; bit < 14; ++bit) {
 +        if (env_flag(bit)) mask |= (1u << bit);
 +    }
 +    g_mask.store(mask);
@@ -187,12 +193,14 @@ index 0000000..e9d0e3e
 +    uint32_t m = secco_opts_mask();
 +    __android_log_print(ANDROID_LOG_INFO, RENDERERNAME,
 +                        "[secco] opts=0x%x vao=%u fbo=%u buffer=%u uniform=%u texsub=%u clear=%u draw=%u memlog=%u "
-+                        "prof=%u gputimer=%u",
++                        "prof=%u gputimer=%u mdi=%u state=%u persistent=%u arena=%u",
 +                        m, (m >> SECCO_OPT_VAO) & 1u, (m >> SECCO_OPT_FBO) & 1u,
 +                        (m >> SECCO_OPT_BUFFER) & 1u, (m >> SECCO_OPT_UNIFORM) & 1u,
 +                        (m >> SECCO_OPT_TEXSUB) & 1u, (m >> SECCO_OPT_CLEAR) & 1u,
 +                        (m >> SECCO_OPT_DRAW) & 1u, (m >> SECCO_OPT_MEMLOG) & 1u,
-+                        (m >> SECCO_OPT_PROF) & 1u, (m >> SECCO_OPT_GPUTIMER) & 1u);
++                        (m >> SECCO_OPT_PROF) & 1u, (m >> SECCO_OPT_GPUTIMER) & 1u,
++                        (m >> SECCO_OPT_MDI) & 1u, (m >> SECCO_OPT_STATE) & 1u,
++                        (m >> SECCO_OPT_PERSIST) & 1u, (m >> SECCO_OPT_ARENA) & 1u);
 +}
 +
 +extern "C" void secco_stat_total(int kind)
@@ -264,6 +272,40 @@ index 0000000..e9d0e3e
 +    extern void mg_secco_uniform_cache_reset(void);
 +    mg_secco_uniform_cache_reset();
 +    secco_prof_context_reset();
++    secco_ring_context_reset();
++    secco_state_reset();
++}
++
++extern "C" __attribute__((visibility("default"))) const char* mg_secco_get_caps(void)
++{
++    static char out[1400];
++    const int major = g_gles_caps.major;
++    const int minor = g_gles_caps.minor;
++    const int has_es31 = (major > 3) || (major == 3 && minor >= 1);
++    const int has_es32 = (major > 3) || (major == 3 && minor >= 2);
++    const int mdi = (g_gles_caps.GL_EXT_multi_draw_indirect != 0 && GLES.glMultiDrawElementsIndirectEXT != nullptr) ? 1 : 0;
++    const int mdi_arrays = (g_gles_caps.GL_EXT_multi_draw_indirect != 0 && GLES.glMultiDrawArraysIndirectEXT != nullptr) ? 1 : 0;
++    const int buffer_storage = (g_gles_caps.GL_EXT_buffer_storage != 0 && GLES.glBufferStorageEXT != nullptr) ? 1 : 0;
++    const int basevertex = ((g_gles_caps.GL_EXT_draw_elements_base_vertex || g_gles_caps.GL_OES_draw_elements_base_vertex || has_es32) &&
++                            GLES.glDrawElementsBaseVertex != nullptr) ? 1 : 0;
++    int ssbo_blocks = 0;
++    if (has_es31 && GLES.glDispatchCompute && GLES.glGetIntegerv) {
++        GLES.glGetIntegerv(GL_MAX_COMPUTE_SHADER_STORAGE_BLOCKS, &ssbo_blocks);
++    }
++    const int compute = (has_es31 && GLES.glDispatchCompute && ssbo_blocks >= 4) ? 1 : 0;
++    unsigned long long ru = 0, rb = 0, rw = 0, rf = 0;
++    int rmode = 0;
++    secco_ring_get_stats(&ru, &rb, &rw, &rf, &rmode);
++    snprintf(out, sizeof(out),
++             "{\"opts\":%u,\"es_major\":%d,\"es_minor\":%d,\"mdi\":%d,\"mdi_arrays\":%d,"
++             "\"compute\":%d,\"ssbo_blocks\":%d,\"buffer_storage\":%d,\"basevertex\":%d,"
++             "\"ring_mode\":%d,\"ring_uploads\":%llu,\"ring_bytes\":%llu,\"ring_wraps\":%llu,\"ring_fallbacks\":%llu,"
++             "\"state_skips\":%llu,\"state_opt\":%u,\"mdi_opt\":%u,\"persistent_opt\":%u,\"arena_opt\":%u}",
++             secco_opts_mask(), major, minor, mdi, mdi_arrays, compute, ssbo_blocks, buffer_storage, basevertex,
++             rmode, ru, rb, rw, rf, secco_state_skips(),
++             (secco_opts_mask() >> SECCO_OPT_STATE) & 1u, (secco_opts_mask() >> SECCO_OPT_MDI) & 1u,
++             (secco_opts_mask() >> SECCO_OPT_PERSIST) & 1u, (secco_opts_mask() >> SECCO_OPT_ARENA) & 1u);
++    return out;
 +}
 +
 +int secco_shadow_vao_try_skip(unsigned int app_vao)
@@ -364,10 +406,10 @@ index 0000000..e9d0e3e
 +}
 diff --git a/MobileGlues-cpp/config/secco_opts.h b/MobileGlues-cpp/config/secco_opts.h
 new file mode 100644
-index 0000000..73820f2
+index 0000000..f3062df
 --- /dev/null
 +++ b/MobileGlues-cpp/config/secco_opts.h
-@@ -0,0 +1,93 @@
+@@ -0,0 +1,102 @@
 +// Secco diagnostic options and state shadows.
 +// SPDX-License-Identifier: LGPL-2.1-only
 +//
@@ -392,6 +434,11 @@ index 0000000..73820f2
 +    SECCO_OPT_MEMLOG = 7,
 +    SECCO_OPT_PROF = 8,
 +    SECCO_OPT_GPUTIMER = 9,
++    // Drawing engine (category 1) flags. All default to OFF.
++    SECCO_OPT_MDI = 10,      // prefer glMultiDrawElementsIndirectEXT when available
++    SECCO_OPT_STATE = 11,    // skip repeated depth/blend/cull/scissor/clear state calls
++    SECCO_OPT_PERSIST = 12,  // persistent-mapped internal upload ring (needs EXT_buffer_storage)
++    SECCO_OPT_ARENA = 13,    // single large arena for internal command/index uploads
 +};
 +
 +enum {
@@ -419,6 +466,10 @@ index 0000000..73820f2
 +
 +// Returns a JSON string with counters and memory readings. Exported.
 +const char* mg_secco_get_stats(void);
++
++// Returns a JSON string with driver capability detection (multi-draw indirect,
++// compute/SSBO, buffer storage) and ring/state cache counters. Exported.
++const char* mg_secco_get_caps(void);
 +
 +#ifdef __cplusplus
 +}
@@ -1627,19 +1678,21 @@ index d8fd66d..eb5e3b3 100644
      CHECK_GL_ERROR
  }
 diff --git a/MobileGlues-cpp/gl/drawing.cpp b/MobileGlues-cpp/gl/drawing.cpp
-index d3c9619..8dcb2b6 100644
+index d3c9619..9a1e31f 100644
 --- a/MobileGlues-cpp/gl/drawing.cpp
 +++ b/MobileGlues-cpp/gl/drawing.cpp
-@@ -5,6 +5,8 @@
+@@ -5,7 +5,10 @@
  // SPDX-License-Identifier: LGPL-2.1-only
  // End of Source File Header
  
 +#include "../config/secco_opts.h"
 +#include "../config/secco_prof.h"
  #include "drawing.h"
++#include "secco_ring.h"
  #include "restart.h"
  #include "buffer.h"
-@@ -144,6 +146,22 @@ const resolved_program_t& resolve_program(GLuint program) {
+ #include "framebuffer.h"
+@@ -144,6 +147,22 @@ const resolved_program_t& resolve_program(GLuint program) {
  
  } // namespace
  
@@ -1662,7 +1715,7 @@ index d3c9619..8dcb2b6 100644
  void setupBufferTextureUniforms(GLuint program) {
      LOG_D("setupBufferTextureUniforms, program: %d", program);
  
-@@ -181,6 +199,16 @@ void setupBufferTextureUniforms(GLuint program) {
+@@ -181,6 +200,16 @@ void setupBufferTextureUniforms(GLuint program) {
      // to write without it.
      if (!texObject) return;
  
@@ -1679,7 +1732,7 @@ index d3c9619..8dcb2b6 100644
      bool wrote_sampler = false;
      for (const GLint locSampler : info.samplers) {
          if (locSampler < 0) continue;
-@@ -191,6 +219,9 @@ void setupBufferTextureUniforms(GLuint program) {
+@@ -191,6 +220,9 @@ void setupBufferTextureUniforms(GLuint program) {
  
      GLES.glUniform1i(info.locWidth, texObject->width);
      GLES.glUniform1i(info.locHeight, texObject->height);
@@ -1689,7 +1742,7 @@ index d3c9619..8dcb2b6 100644
  }
  
  void prepareForDraw() {
-@@ -204,6 +235,14 @@ void glDrawElementsInstanced(GLenum mode, GLsizei count, GLenum type, const void
+@@ -204,6 +236,14 @@ void glDrawElementsInstanced(GLenum mode, GLsizei count, GLenum type, const void
      LOG()
      LOG_D("glDrawElementsInstanced, mode: %d, count: %d, type: %d, indices: %p, primcount: %d", mode, count, type,
            indices, primcount)
@@ -1704,7 +1757,7 @@ index d3c9619..8dcb2b6 100644
      prepareForDraw();
      if (mg_restart_needs_rewrite(type) && mg_draw_elements_restart(mode, count, type, indices, 0, primcount)) return;
      const bool restart_fixed = mg_restart_needs_driver_fixed(type);
-@@ -216,6 +255,14 @@ void glDrawElementsInstanced(GLenum mode, GLsizei count, GLenum type, const void
+@@ -216,6 +256,14 @@ void glDrawElementsInstanced(GLenum mode, GLsizei count, GLenum type, const void
  void glDrawElements(GLenum mode, GLsizei count, GLenum type, const void* indices) {
      LOG()
      LOG_D("glDrawElements, mode: %d, count: %d, type: %d, indices: %p", mode, count, type, indices)
@@ -1719,7 +1772,7 @@ index d3c9619..8dcb2b6 100644
      prepareForDraw();
      if (mg_restart_needs_rewrite(type) && mg_draw_elements_restart(mode, count, type, indices, 0, -1)) return;
      const bool restart_fixed = mg_restart_needs_driver_fixed(type);
-@@ -301,6 +348,7 @@ void glDrawElementsBaseVertex(GLenum mode, GLsizei count, GLenum type, const voi
+@@ -301,6 +349,7 @@ void glDrawElementsBaseVertex(GLenum mode, GLsizei count, GLenum type, const voi
      LOG()
      LOG_D("glDrawElementsBaseVertex, mode: %d, count: %d, type: %d, indices: %p, basevertex: %d", mode, count, type,
            indices, basevertex);
@@ -1727,7 +1780,7 @@ index d3c9619..8dcb2b6 100644
      prepareForDraw();
      // The rewrite applies the base vertex itself, so it covers both the emulated
      // and the driver-supported branch below.
-@@ -355,7 +403,7 @@ void glDrawElementsBaseVertex(GLenum mode, GLsizei count, GLenum type, const voi
+@@ -355,7 +404,7 @@ void glDrawElementsBaseVertex(GLenum mode, GLsizei count, GLenum type, const voi
              // Redundant on paper -- that buffer is already bound -- but it is what
              // guarantees the map below reads the buffer this call resolved, the
              // same way gl/restart.cpp and gl/multidraw.cpp do it.
@@ -1736,22 +1789,43 @@ index d3c9619..8dcb2b6 100644
              // Read-only, and it has to stay a map: gl/buffer.cpp tracks a buffer's
              // size but never its contents, so there is no shadow copy of the index
              // data to rebase from.
-@@ -399,12 +447,12 @@ void glDrawElementsBaseVertex(GLenum mode, GLsizei count, GLenum type, const voi
-         // pair per draw call.
-         basevertex_check_context();
-         if (!g_basevertex_ibo) GLES.glGenBuffers(1, &g_basevertex_ibo);
--        GLES.glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, g_basevertex_ibo);
-+        SECCO_RAW_BUFFER_BIND(GL_ELEMENT_ARRAY_BUFFER, g_basevertex_ibo);
-         GLES.glBufferData(GL_ELEMENT_ARRAY_BUFFER, static_cast<GLsizeiptr>(bytes), tempIndices, GL_STREAM_DRAW);
+@@ -395,16 +444,26 @@ void glDrawElementsBaseVertex(GLenum mode, GLsizei count, GLenum type, const voi
+             break;
+         }
  
-         GLES.glDrawElements(mode, count, type, nullptr);
+-        // One persistent scratch buffer instead of a glGenBuffers/glDeleteBuffers
+-        // pair per draw call.
+-        basevertex_check_context();
+-        if (!g_basevertex_ibo) GLES.glGenBuffers(1, &g_basevertex_ibo);
+-        GLES.glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, g_basevertex_ibo);
+-        GLES.glBufferData(GL_ELEMENT_ARRAY_BUFFER, static_cast<GLsizeiptr>(bytes), tempIndices, GL_STREAM_DRAW);
+-
+-        GLES.glDrawElements(mode, count, type, nullptr);
++        // Secco: route the rebased stream through the internal upload ring when
++        // its flags are on; the persistent scratch buffer stays the fallback.
++        GLuint ring_buffer = 0;
++        GLintptr ring_offset = 0;
++        if (secco_ring_enabled() && secco_ring_upload(bytes, 4, tempIndices, &ring_buffer, &ring_offset)) {
++            SECCO_RAW_BUFFER_BIND(GL_ELEMENT_ARRAY_BUFFER, ring_buffer);
++            GLES.glDrawElements(mode, count, type,
++                                reinterpret_cast<const void*>(static_cast<uintptr_t>(ring_offset)));
++        } else {
++            // One persistent scratch buffer instead of a glGenBuffers/glDeleteBuffers
++            // pair per draw call.
++            basevertex_check_context();
++            if (!g_basevertex_ibo) GLES.glGenBuffers(1, &g_basevertex_ibo);
++            SECCO_RAW_BUFFER_BIND(GL_ELEMENT_ARRAY_BUFFER, g_basevertex_ibo);
++            GLES.glBufferData(GL_ELEMENT_ARRAY_BUFFER, static_cast<GLsizeiptr>(bytes), tempIndices, GL_STREAM_DRAW);
++
++            GLES.glDrawElements(mode, count, type, nullptr);
++        }
  
 -        GLES.glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, prevElementBuffer);
 +        SECCO_RAW_BUFFER_BIND(GL_ELEMENT_ARRAY_BUFFER, prevElementBuffer);
  
          CHECK_GL_ERROR
      } else {
-@@ -484,6 +532,7 @@ void glDrawElementsInstancedBaseVertex(GLenum mode, GLsizei count, GLenum type,
+@@ -484,6 +543,7 @@ void glDrawElementsInstancedBaseVertex(GLenum mode, GLsizei count, GLenum type,
      LOG()
      LOG_D("glDrawElementsInstancedBaseVertex, mode: %d, count: %d, type: %d, instancecount: %d, basevertex: %d", mode,
            count, type, instancecount, basevertex)
@@ -1822,18 +1896,29 @@ index 320edc1..07b695f 100644
  
  // Record what is now attached at `attachment`. Only colour attachments are kept:
 diff --git a/MobileGlues-cpp/gl/gl.cpp b/MobileGlues-cpp/gl/gl.cpp
-index 346aa50..60b39cf 100644
+index 346aa50..41cc9f6 100644
 --- a/MobileGlues-cpp/gl/gl.cpp
 +++ b/MobileGlues-cpp/gl/gl.cpp
-@@ -5,6 +5,7 @@
+@@ -5,6 +5,8 @@
  // SPDX-License-Identifier: LGPL-2.1-only
  // End of Source File Header
  
 +#include "../config/secco_opts.h"
++#include "secco_state.h"
  #include "../includes.h"
  #include <GL/gl.h>
  #include <cmath>
-@@ -118,15 +119,15 @@ void InitDepthClearCoreProfile() {
+@@ -29,6 +31,9 @@ void glClearDepth(GLclampd depth) {
+     LOG()
+     currentDepthValue = depth;
+     GLES.glClearDepthf((float)depth);
++    // Secco: this path writes clear depth directly, so the optional state cache
++    // must forget its clear-depth entry instead of suppressing a later call.
++    secco_state_reset();
+     CHECK_GL_ERROR
+ }
+ 
+@@ -118,15 +123,15 @@ void InitDepthClearCoreProfile() {
      GLES.glGenVertexArrays(1, &obj.vao);
      GLES.glGenBuffers(1, &obj.vbo);
  
@@ -1853,7 +1938,7 @@ index 346aa50..60b39cf 100644
  }
  
  void DrawDepthClearTri() {
-@@ -145,9 +146,9 @@ void DrawDepthClearTri() {
+@@ -145,9 +150,9 @@ void DrawDepthClearTri() {
      GLES.glDepthFunc(GL_ALWAYS);
  
      GLES.glUseProgram(obj.program);
@@ -1865,7 +1950,7 @@ index 346aa50..60b39cf 100644
      GLES.glUseProgram(0);
  
      GLES.glDepthFunc(prevDepthFunc);
-@@ -159,6 +160,14 @@ void glClear(GLbitfield mask) {
+@@ -159,6 +164,14 @@ void glClear(GLbitfield mask) {
      LOG();
      LOG_D("glClear, mask = 0x%x", mask);
  
@@ -1881,18 +1966,130 @@ index 346aa50..60b39cf 100644
  
      CHECK_GL_ERROR_NO_INIT
 diff --git a/MobileGlues-cpp/gl/gl_native.cpp b/MobileGlues-cpp/gl/gl_native.cpp
-index 9c0ec31..2c75d8a 100644
+index 9c0ec31..17bee40 100644
 --- a/MobileGlues-cpp/gl/gl_native.cpp
 +++ b/MobileGlues-cpp/gl/gl_native.cpp
-@@ -9,6 +9,7 @@
+@@ -9,6 +9,9 @@
  #include <GL/gl.h>
  #include "glcorearb.h"
  #include "log.h"
++#include "../config/secco_opts.h"
 +#include "../config/secco_prof.h"
++#include "secco_state.h"
  #include "../gles/loader.h"
  #include "mg.h"
  #include <GLES3/gl32.h>
-@@ -55,11 +56,23 @@ NATIVE_FUNCTION_HEAD(void, glDepthRangef, GLfloat n, GLfloat f) NATIVE_FUNCTION_
+@@ -23,18 +26,64 @@ NATIVE_FUNCTION_HEAD(void, glBindAttribLocation, GLuint program, GLuint index, c
+ NATIVE_FUNCTION_HEAD(void, glBindRenderbuffer, GLenum target, GLuint renderbuffer) NATIVE_FUNCTION_END_NO_RETURN(void, glBindRenderbuffer, target,renderbuffer)
+ //NATIVE_FUNCTION_HEAD(void, glBindTexture, GLenum target, GLuint texture) NATIVE_FUNCTION_END_NO_RETURN(void, glBindTexture, target,texture)
+ NATIVE_FUNCTION_HEAD(void, glBlendColor, GLfloat red, GLfloat green, GLfloat blue, GLfloat alpha) NATIVE_FUNCTION_END_NO_RETURN(void, glBlendColor, red,green,blue,alpha)
+-NATIVE_FUNCTION_HEAD(void, glBlendEquation, GLenum mode) NATIVE_FUNCTION_END_NO_RETURN(void, glBlendEquation, mode)
+-NATIVE_FUNCTION_HEAD(void, glBlendEquationSeparate, GLenum modeRGB, GLenum modeAlpha) NATIVE_FUNCTION_END_NO_RETURN(void, glBlendEquationSeparate, modeRGB,modeAlpha)
+-NATIVE_FUNCTION_HEAD(void, glBlendFunc, GLenum sfactor, GLenum dfactor) NATIVE_FUNCTION_END_NO_RETURN(void, glBlendFunc, sfactor,dfactor)
+-NATIVE_FUNCTION_HEAD(void, glBlendFuncSeparate, GLenum sfactorRGB, GLenum dfactorRGB, GLenum sfactorAlpha, GLenum dfactorAlpha) NATIVE_FUNCTION_END_NO_RETURN(void, glBlendFuncSeparate, sfactorRGB,dfactorRGB,sfactorAlpha,dfactorAlpha)
++
++// Secco category 1: optional state-change filter. Only active with
++// seccoOptState; otherwise every call reaches the driver exactly as before.
++#define SECCO_STATE_FN(name, ...)                                                                                      \
++    extern "C" GLAPI GLAPIENTRY void name##ARB(__VA_ARGS__) __attribute__((alias(#name)));                              \
++    extern "C" GLAPI GLAPIENTRY void name(__VA_ARGS__) {
++
++SECCO_STATE_FN(glBlendEquation, GLenum mode)
++    LOG_D("Use native function: %s @ %s(...)", RENDERERNAME, __FUNCTION__);
++    if (secco_opt_enabled(SECCO_OPT_STATE) && secco_state_skip(SECCO_STATE_BLEND_EQUATION, &mode, sizeof(mode))) return;
++    GLES.glBlendEquation(mode);
++    CHECK_GL_ERROR
++}
++SECCO_STATE_FN(glBlendEquationSeparate, GLenum modeRGB, GLenum modeAlpha)
++    LOG_D("Use native function: %s @ %s(...)", RENDERERNAME, __FUNCTION__);
++    const GLenum v[2] = {modeRGB, modeAlpha};
++    if (secco_opt_enabled(SECCO_OPT_STATE) && secco_state_skip(SECCO_STATE_BLEND_EQUATION_SEPARATE, v, sizeof(v))) return;
++    GLES.glBlendEquationSeparate(modeRGB, modeAlpha);
++    CHECK_GL_ERROR
++}
++SECCO_STATE_FN(glBlendFunc, GLenum sfactor, GLenum dfactor)
++    LOG_D("Use native function: %s @ %s(...)", RENDERERNAME, __FUNCTION__);
++    const GLenum v[2] = {sfactor, dfactor};
++    if (secco_opt_enabled(SECCO_OPT_STATE) && secco_state_skip(SECCO_STATE_BLEND_FUNC, v, sizeof(v))) return;
++    GLES.glBlendFunc(sfactor, dfactor);
++    CHECK_GL_ERROR
++}
++SECCO_STATE_FN(glBlendFuncSeparate, GLenum sfactorRGB, GLenum dfactorRGB, GLenum sfactorAlpha, GLenum dfactorAlpha)
++    LOG_D("Use native function: %s @ %s(...)", RENDERERNAME, __FUNCTION__);
++    const GLenum v[4] = {sfactorRGB, dfactorRGB, sfactorAlpha, dfactorAlpha};
++    if (secco_opt_enabled(SECCO_OPT_STATE) && secco_state_skip(SECCO_STATE_BLEND_FUNC_SEPARATE, v, sizeof(v))) return;
++    GLES.glBlendFuncSeparate(sfactorRGB, dfactorRGB, sfactorAlpha, dfactorAlpha);
++    CHECK_GL_ERROR
++}
+ //NATIVE_FUNCTION_HEAD(void, glBufferData, GLenum target, GLsizeiptr size, const void *data, GLenum usage) NATIVE_FUNCTION_END_NO_RETURN(void, glBufferData, target,size,data,usage)
+ // NATIVE_FUNCTION_HEAD(void, glBufferSubData, GLenum target, GLintptr offset, GLsizeiptr size, const void *data) NATIVE_FUNCTION_END_NO_RETURN(void, glBufferSubData, target,offset,size,data)   // moved to gl/buffer.cpp so GL_PARAMETER_BUFFER reaches a target GLES understands
+ //NATIVE_FUNCTION_HEAD(GLenum, glCheckFramebufferStatus, GLenum target) NATIVE_FUNCTION_END(GLenum, glCheckFramebufferStatus, target)
+ //NATIVE_FUNCTION_HEAD(void, glClear, GLbitfield mask) NATIVE_FUNCTION_END_NO_RETURN(void, glClear, mask)
+ NATIVE_FUNCTION_HEAD(void, glClearColor, GLfloat red, GLfloat green, GLfloat blue, GLfloat alpha) NATIVE_FUNCTION_END_NO_RETURN(void, glClearColor, red,green,blue,alpha)
+-NATIVE_FUNCTION_HEAD(void, glClearDepthf, GLfloat d) NATIVE_FUNCTION_END_NO_RETURN(void, glClearDepthf, d)
+-NATIVE_FUNCTION_HEAD(void, glClearStencil, GLint s) NATIVE_FUNCTION_END_NO_RETURN(void, glClearStencil, s)
+-NATIVE_FUNCTION_HEAD(void, glColorMask, GLboolean red, GLboolean green, GLboolean blue, GLboolean alpha) NATIVE_FUNCTION_END_NO_RETURN(void, glColorMask, red,green,blue,alpha)
++SECCO_STATE_FN(glClearDepthf, GLfloat d)
++    LOG_D("Use native function: %s @ %s(...)", RENDERERNAME, __FUNCTION__);
++    if (secco_opt_enabled(SECCO_OPT_STATE) && secco_state_skip(SECCO_STATE_CLEAR_DEPTH, &d, sizeof(d))) return;
++    GLES.glClearDepthf(d);
++    CHECK_GL_ERROR
++}
++SECCO_STATE_FN(glClearStencil, GLint s)
++    LOG_D("Use native function: %s @ %s(...)", RENDERERNAME, __FUNCTION__);
++    if (secco_opt_enabled(SECCO_OPT_STATE) && secco_state_skip(SECCO_STATE_CLEAR_STENCIL, &s, sizeof(s))) return;
++    GLES.glClearStencil(s);
++    CHECK_GL_ERROR
++}
++SECCO_STATE_FN(glColorMask, GLboolean red, GLboolean green, GLboolean blue, GLboolean alpha)
++    LOG_D("Use native function: %s @ %s(...)", RENDERERNAME, __FUNCTION__);
++    const GLboolean v[4] = {red, green, blue, alpha};
++    if (secco_opt_enabled(SECCO_OPT_STATE) && secco_state_skip(SECCO_STATE_COLOR_MASK, v, sizeof(v))) return;
++    GLES.glColorMask(red, green, blue, alpha);
++    CHECK_GL_ERROR
++}
+ NATIVE_FUNCTION_HEAD(void, glCompileShader, GLuint shader) NATIVE_FUNCTION_END_NO_RETURN(void, glCompileShader, shader)
+ NATIVE_FUNCTION_HEAD(void, glCompressedTexImage2D, GLenum target, GLint level, GLenum internalformat, GLsizei width, GLsizei height, GLint border, GLsizei imageSize, const void *data) NATIVE_FUNCTION_END_NO_RETURN(void, glCompressedTexImage2D, target,level,internalformat,width,height,border,imageSize,data)
+ NATIVE_FUNCTION_HEAD(void, glCompressedTexSubImage2D, GLenum target, GLint level, GLint xoffset, GLint yoffset, GLsizei width, GLsizei height, GLenum format, GLsizei imageSize, const void *data) NATIVE_FUNCTION_END_NO_RETURN(void, glCompressedTexSubImage2D, target,level,xoffset,yoffset,width,height,format,imageSize,data)
+@@ -42,28 +91,66 @@ NATIVE_FUNCTION_HEAD(void, glCompressedTexSubImage2D, GLenum target, GLint level
+ //NATIVE_FUNCTION_HEAD(void, glCopyTexSubImage2D, GLenum target, GLint level, GLint xoffset, GLint yoffset, GLint x, GLint y, GLsizei width, GLsizei height) NATIVE_FUNCTION_END_NO_RETURN(void, glCopyTexSubImage2D, target,level,xoffset,yoffset,x,y,width,height)
+ //NATIVE_FUNCTION_HEAD(GLuint, glCreateProgram) NATIVE_FUNCTION_END(GLuint, glCreateProgram)
+ //NATIVE_FUNCTION_HEAD(GLuint, glCreateShader, GLenum type) NATIVE_FUNCTION_END(GLuint, glCreateShader, type)
+-NATIVE_FUNCTION_HEAD(void, glCullFace, GLenum mode) NATIVE_FUNCTION_END_NO_RETURN(void, glCullFace, mode)
++SECCO_STATE_FN(glCullFace, GLenum mode)
++    LOG_D("Use native function: %s @ %s(...)", RENDERERNAME, __FUNCTION__);
++    if (secco_opt_enabled(SECCO_OPT_STATE) && secco_state_skip(SECCO_STATE_CULL_FACE, &mode, sizeof(mode))) return;
++    GLES.glCullFace(mode);
++    CHECK_GL_ERROR
++}
+ //NATIVE_FUNCTION_HEAD(void, glDeleteBuffers, GLsizei n, const GLuint *buffers) NATIVE_FUNCTION_END_NO_RETURN(void, glDeleteBuffers, n,buffers)
+ // NATIVE_FUNCTION_HEAD(void, glDeleteFramebuffers, GLsizei n, const GLuint *framebuffers) NATIVE_FUNCTION_END_NO_RETURN(void, glDeleteFramebuffers, n,framebuffers)   // implemented in gl/framebuffer.cpp
+ NATIVE_FUNCTION_HEAD(void, glDeleteProgram, GLuint program) NATIVE_FUNCTION_END_NO_RETURN(void, glDeleteProgram, program)
+ NATIVE_FUNCTION_HEAD(void, glDeleteRenderbuffers, GLsizei n, const GLuint *renderbuffers) NATIVE_FUNCTION_END_NO_RETURN(void, glDeleteRenderbuffers, n,renderbuffers)
+ NATIVE_FUNCTION_HEAD(void, glDeleteShader, GLuint shader) NATIVE_FUNCTION_END_NO_RETURN(void, glDeleteShader, shader)
+ //NATIVE_FUNCTION_HEAD(void, glDeleteTextures, GLsizei n, const GLuint *textures) NATIVE_FUNCTION_END_NO_RETURN(void, glDeleteTextures, n,textures)
+-NATIVE_FUNCTION_HEAD(void, glDepthFunc, GLenum func) NATIVE_FUNCTION_END_NO_RETURN(void, glDepthFunc, func)
+-NATIVE_FUNCTION_HEAD(void, glDepthMask, GLboolean flag) NATIVE_FUNCTION_END_NO_RETURN(void, glDepthMask, flag)
+-NATIVE_FUNCTION_HEAD(void, glDepthRangef, GLfloat n, GLfloat f) NATIVE_FUNCTION_END_NO_RETURN(void, glDepthRangef, n,f)
++SECCO_STATE_FN(glDepthFunc, GLenum func)
++    LOG_D("Use native function: %s @ %s(...)", RENDERERNAME, __FUNCTION__);
++    if (secco_opt_enabled(SECCO_OPT_STATE) && secco_state_skip(SECCO_STATE_DEPTH_FUNC, &func, sizeof(func))) return;
++    GLES.glDepthFunc(func);
++    CHECK_GL_ERROR
++}
++SECCO_STATE_FN(glDepthMask, GLboolean flag)
++    LOG_D("Use native function: %s @ %s(...)", RENDERERNAME, __FUNCTION__);
++    if (secco_opt_enabled(SECCO_OPT_STATE) && secco_state_skip(SECCO_STATE_DEPTH_MASK, &flag, sizeof(flag))) return;
++    GLES.glDepthMask(flag);
++    CHECK_GL_ERROR
++}
++SECCO_STATE_FN(glDepthRangef, GLfloat n, GLfloat f)
++    LOG_D("Use native function: %s @ %s(...)", RENDERERNAME, __FUNCTION__);
++    const GLfloat v[2] = {n, f};
++    if (secco_opt_enabled(SECCO_OPT_STATE) && secco_state_skip(SECCO_STATE_DEPTH_RANGE, v, sizeof(v))) return;
++    GLES.glDepthRangef(n, f);
++    CHECK_GL_ERROR
++}
  NATIVE_FUNCTION_HEAD(void, glDetachShader, GLuint program, GLuint shader) NATIVE_FUNCTION_END_NO_RETURN(void, glDetachShader, program,shader)
  // NATIVE_FUNCTION_HEAD(void, glDisable, GLenum cap) NATIVE_FUNCTION_END_NO_RETURN(void, glDisable, cap)   // moved to gl/enable.cpp (virtual enable state table)
  NATIVE_FUNCTION_HEAD(void, glDisableVertexAttribArray, GLuint index) NATIVE_FUNCTION_END_NO_RETURN(void, glDisableVertexAttribArray, index)
@@ -1918,7 +2115,102 @@ index 9c0ec31..2c75d8a 100644
  NATIVE_FUNCTION_HEAD(void, glFlush) NATIVE_FUNCTION_END_NO_RETURN(void, glFlush)
  // NATIVE_FUNCTION_HEAD(void, glFramebufferRenderbuffer, GLenum target, GLenum attachment, GLenum renderbuffertarget, GLuint renderbuffer) NATIVE_FUNCTION_END_NO_RETURN(void, glFramebufferRenderbuffer, target,attachment,renderbuffertarget,renderbuffer)   // implemented in gl/framebuffer.cpp
  //NATIVE_FUNCTION_HEAD(void, glFramebufferTexture2D, GLenum target, GLenum attachment, GLenum textarget, GLuint texture, GLint level) NATIVE_FUNCTION_END_NO_RETURN(void, glFramebufferTexture2D, target,attachment,textarget,texture,level)
-@@ -166,8 +179,18 @@ NATIVE_FUNCTION_HEAD(void, glCompressedTexSubImage3D, GLenum target, GLint level
+-NATIVE_FUNCTION_HEAD(void, glFrontFace, GLenum mode) NATIVE_FUNCTION_END_NO_RETURN(void, glFrontFace, mode)
++SECCO_STATE_FN(glFrontFace, GLenum mode)
++    LOG_D("Use native function: %s @ %s(...)", RENDERERNAME, __FUNCTION__);
++    if (secco_opt_enabled(SECCO_OPT_STATE) && secco_state_skip(SECCO_STATE_FRONT_FACE, &mode, sizeof(mode))) return;
++    GLES.glFrontFace(mode);
++    CHECK_GL_ERROR
++}
+ //NATIVE_FUNCTION_HEAD(void, glGenBuffers, GLsizei n, GLuint *buffers) NATIVE_FUNCTION_END_NO_RETURN(void, glGenBuffers, n,buffers)
+ NATIVE_FUNCTION_HEAD(void, glGenerateMipmap, GLenum target) NATIVE_FUNCTION_END_NO_RETURN(void, glGenerateMipmap, target)
+ NATIVE_FUNCTION_HEAD(void, glGenFramebuffers, GLsizei n, GLuint *framebuffers) NATIVE_FUNCTION_END_NO_RETURN(void, glGenFramebuffers, n,framebuffers)
+@@ -102,23 +189,75 @@ NATIVE_FUNCTION_HEAD(GLboolean, glIsProgram, GLuint program) NATIVE_FUNCTION_END
+ NATIVE_FUNCTION_HEAD(GLboolean, glIsRenderbuffer, GLuint renderbuffer) NATIVE_FUNCTION_END(GLboolean, glIsRenderbuffer, renderbuffer)
+ NATIVE_FUNCTION_HEAD(GLboolean, glIsShader, GLuint shader) NATIVE_FUNCTION_END(GLboolean, glIsShader, shader)
+ NATIVE_FUNCTION_HEAD(GLboolean, glIsTexture, GLuint texture) NATIVE_FUNCTION_END(GLboolean, glIsTexture, texture)
+-NATIVE_FUNCTION_HEAD(void, glLineWidth, GLfloat width) NATIVE_FUNCTION_END_NO_RETURN(void, glLineWidth, width)
++SECCO_STATE_FN(glLineWidth, GLfloat width)
++    LOG_D("Use native function: %s @ %s(...)", RENDERERNAME, __FUNCTION__);
++    if (secco_opt_enabled(SECCO_OPT_STATE) && secco_state_skip(SECCO_STATE_LINE_WIDTH, &width, sizeof(width))) return;
++    GLES.glLineWidth(width);
++    CHECK_GL_ERROR
++}
+ //NATIVE_FUNCTION_HEAD(void, glLinkProgram, GLuint program) NATIVE_FUNCTION_END_NO_RETURN(void, glLinkProgram, program)
+ //NATIVE_FUNCTION_HEAD(void, glPixelStorei, GLenum pname, GLint param) NATIVE_FUNCTION_END_NO_RETURN(void, glPixelStorei, pname,param)
+-NATIVE_FUNCTION_HEAD(void, glPolygonOffset, GLfloat factor, GLfloat units) NATIVE_FUNCTION_END_NO_RETURN(void, glPolygonOffset, factor,units)
++SECCO_STATE_FN(glPolygonOffset, GLfloat factor, GLfloat units)
++    LOG_D("Use native function: %s @ %s(...)", RENDERERNAME, __FUNCTION__);
++    const GLfloat v[2] = {factor, units};
++    if (secco_opt_enabled(SECCO_OPT_STATE) && secco_state_skip(SECCO_STATE_POLYGON_OFFSET, v, sizeof(v))) return;
++    GLES.glPolygonOffset(factor, units);
++    CHECK_GL_ERROR
++}
+ //NATIVE_FUNCTION_HEAD(void, glReadPixels, GLint x, GLint y, GLsizei width, GLsizei height, GLenum format, GLenum type, void *pixels) NATIVE_FUNCTION_END_NO_RETURN(void, glReadPixels, x,y,width,height,format,type,pixels)
+ NATIVE_FUNCTION_HEAD(void, glReleaseShaderCompiler) NATIVE_FUNCTION_END_NO_RETURN(void, glReleaseShaderCompiler)
+ //NATIVE_FUNCTION_HEAD(void, glRenderbufferStorage, GLenum target, GLenum internalformat, GLsizei width, GLsizei height) NATIVE_FUNCTION_END_NO_RETURN(void, glRenderbufferStorage, target,internalformat,width,height)
+ NATIVE_FUNCTION_HEAD(void, glSampleCoverage, GLfloat value, GLboolean invert) NATIVE_FUNCTION_END_NO_RETURN(void, glSampleCoverage, value,invert)
+-NATIVE_FUNCTION_HEAD(void, glScissor, GLint x, GLint y, GLsizei width, GLsizei height) NATIVE_FUNCTION_END_NO_RETURN(void, glScissor, x,y,width,height)
++SECCO_STATE_FN(glScissor, GLint x, GLint y, GLsizei width, GLsizei height)
++    LOG_D("Use native function: %s @ %s(...)", RENDERERNAME, __FUNCTION__);
++    const GLint v[4] = {x, y, width, height};
++    if (secco_opt_enabled(SECCO_OPT_STATE) && secco_state_skip(SECCO_STATE_SCISSOR, v, sizeof(v))) return;
++    GLES.glScissor(x, y, width, height);
++    CHECK_GL_ERROR
++}
+ NATIVE_FUNCTION_HEAD(void, glShaderBinary, GLsizei count, const GLuint *shaders, GLenum binaryformat, const void *binary, GLsizei length) NATIVE_FUNCTION_END_NO_RETURN(void, glShaderBinary, count,shaders,binaryformat,binary,length)
+ //NATIVE_FUNCTION_HEAD(void, glShaderSource, GLuint shader, GLsizei count, const GLchar *const*string, const GLint *length) NATIVE_FUNCTION_END_NO_RETURN(void, glShaderSource, shader,count,string,length)
+-NATIVE_FUNCTION_HEAD(void, glStencilFunc, GLenum func, GLint ref, GLuint mask) NATIVE_FUNCTION_END_NO_RETURN(void, glStencilFunc, func,ref,mask)
+-NATIVE_FUNCTION_HEAD(void, glStencilFuncSeparate, GLenum face, GLenum func, GLint ref, GLuint mask) NATIVE_FUNCTION_END_NO_RETURN(void, glStencilFuncSeparate, face,func,ref,mask)
+-NATIVE_FUNCTION_HEAD(void, glStencilMask, GLuint mask) NATIVE_FUNCTION_END_NO_RETURN(void, glStencilMask, mask)
+-NATIVE_FUNCTION_HEAD(void, glStencilMaskSeparate, GLenum face, GLuint mask) NATIVE_FUNCTION_END_NO_RETURN(void, glStencilMaskSeparate, face,mask)
+-NATIVE_FUNCTION_HEAD(void, glStencilOp, GLenum fail, GLenum zfail, GLenum zpass) NATIVE_FUNCTION_END_NO_RETURN(void, glStencilOp, fail,zfail,zpass)
+-NATIVE_FUNCTION_HEAD(void, glStencilOpSeparate, GLenum face, GLenum sfail, GLenum dpfail, GLenum dppass) NATIVE_FUNCTION_END_NO_RETURN(void, glStencilOpSeparate, face,sfail,dpfail,dppass)
++SECCO_STATE_FN(glStencilFunc, GLenum func, GLint ref, GLuint mask)
++    LOG_D("Use native function: %s @ %s(...)", RENDERERNAME, __FUNCTION__);
++    struct { GLenum f; GLint r; GLuint m; } v = {func, ref, mask};
++    if (secco_opt_enabled(SECCO_OPT_STATE) && secco_state_skip(SECCO_STATE_STENCIL_FUNC, &v, sizeof(v))) return;
++    GLES.glStencilFunc(func, ref, mask);
++    CHECK_GL_ERROR
++}
++SECCO_STATE_FN(glStencilFuncSeparate, GLenum face, GLenum func, GLint ref, GLuint mask)
++    LOG_D("Use native function: %s @ %s(...)", RENDERERNAME, __FUNCTION__);
++    struct { GLenum face; GLenum f; GLint r; GLuint m; } v = {face, func, ref, mask};
++    if (secco_opt_enabled(SECCO_OPT_STATE) && secco_state_skip(SECCO_STATE_STENCIL_FUNC, &v, sizeof(v))) return;
++    GLES.glStencilFuncSeparate(face, func, ref, mask);
++    CHECK_GL_ERROR
++}
++SECCO_STATE_FN(glStencilMask, GLuint mask)
++    LOG_D("Use native function: %s @ %s(...)", RENDERERNAME, __FUNCTION__);
++    if (secco_opt_enabled(SECCO_OPT_STATE) && secco_state_skip(SECCO_STATE_STENCIL_MASK, &mask, sizeof(mask))) return;
++    GLES.glStencilMask(mask);
++    CHECK_GL_ERROR
++}
++SECCO_STATE_FN(glStencilMaskSeparate, GLenum face, GLuint mask)
++    LOG_D("Use native function: %s @ %s(...)", RENDERERNAME, __FUNCTION__);
++    const GLuint v[2] = {face, mask};
++    if (secco_opt_enabled(SECCO_OPT_STATE) && secco_state_skip(SECCO_STATE_STENCIL_MASK, v, sizeof(v))) return;
++    GLES.glStencilMaskSeparate(face, mask);
++    CHECK_GL_ERROR
++}
++SECCO_STATE_FN(glStencilOp, GLenum fail, GLenum zfail, GLenum zpass)
++    LOG_D("Use native function: %s @ %s(...)", RENDERERNAME, __FUNCTION__);
++    const GLenum v[3] = {fail, zfail, zpass};
++    if (secco_opt_enabled(SECCO_OPT_STATE) && secco_state_skip(SECCO_STATE_STENCIL_OP, v, sizeof(v))) return;
++    GLES.glStencilOp(fail, zfail, zpass);
++    CHECK_GL_ERROR
++}
++SECCO_STATE_FN(glStencilOpSeparate, GLenum face, GLenum sfail, GLenum dpfail, GLenum dppass)
++    LOG_D("Use native function: %s @ %s(...)", RENDERERNAME, __FUNCTION__);
++    const GLenum v[4] = {face, sfail, dpfail, dppass};
++    if (secco_opt_enabled(SECCO_OPT_STATE) && secco_state_skip(SECCO_STATE_STENCIL_OP, v, sizeof(v))) return;
++    GLES.glStencilOpSeparate(face, sfail, dpfail, dppass);
++    CHECK_GL_ERROR
++}
+ //NATIVE_FUNCTION_HEAD(void, glTexImage2D, GLenum target, GLint level, GLint internalformat, GLsizei width, GLsizei height, GLint border, GLenum format, GLenum type, const void *pixels) NATIVE_FUNCTION_END_NO_RETURN(void, glTexImage2D, target,level,internalformat,width,height,border,format,type,pixels)
+ //NATIVE_FUNCTION_HEAD(void, glTexParameterf, GLenum target, GLenum pname, GLfloat param) NATIVE_FUNCTION_END_NO_RETURN(void, glTexParameterf, target,pname,param)
+ NATIVE_FUNCTION_HEAD(void, glTexParameterfv, GLenum target, GLenum pname, const GLfloat *params) NATIVE_FUNCTION_END_NO_RETURN(void, glTexParameterfv, target,pname,params)
+@@ -166,8 +305,18 @@ NATIVE_FUNCTION_HEAD(void, glCompressedTexSubImage3D, GLenum target, GLint level
  NATIVE_FUNCTION_HEAD(void, glGenQueries, GLsizei n, GLuint *ids) NATIVE_FUNCTION_END_NO_RETURN(void, glGenQueries, n,ids)
  NATIVE_FUNCTION_HEAD(void, glDeleteQueries, GLsizei n, const GLuint *ids) NATIVE_FUNCTION_END_NO_RETURN(void, glDeleteQueries, n,ids)
  NATIVE_FUNCTION_HEAD(GLboolean, glIsQuery, GLuint id) NATIVE_FUNCTION_END(GLboolean, glIsQuery, id)
@@ -1939,7 +2231,7 @@ index 9c0ec31..2c75d8a 100644
  NATIVE_FUNCTION_HEAD(void, glGetQueryiv, GLenum target, GLenum pname, GLint *params) NATIVE_FUNCTION_END_NO_RETURN(void, glGetQueryiv, target,pname,params)
  NATIVE_FUNCTION_HEAD(void, glGetQueryObjectuiv, GLuint id, GLenum pname, GLuint *params) NATIVE_FUNCTION_END_NO_RETURN(void, glGetQueryObjectuiv, id,pname,params)
  //NATIVE_FUNCTION_HEAD(GLboolean, glUnmapBuffer, GLenum target) NATIVE_FUNCTION_END(GLboolean, glUnmapBuffer, target)
-@@ -227,8 +250,23 @@ NATIVE_FUNCTION_HEAD(void, glDrawArraysInstanced, GLenum mode, GLint first, GLsi
+@@ -227,8 +376,23 @@ NATIVE_FUNCTION_HEAD(void, glDrawArraysInstanced, GLenum mode, GLint first, GLsi
  NATIVE_FUNCTION_HEAD(GLsync, glFenceSync, GLenum condition, GLbitfield flags) NATIVE_FUNCTION_END(GLsync, glFenceSync, condition,flags)
  NATIVE_FUNCTION_HEAD(GLboolean, glIsSync, GLsync sync) NATIVE_FUNCTION_END(GLboolean, glIsSync, sync)
  NATIVE_FUNCTION_HEAD(void, glDeleteSync, GLsync sync) NATIVE_FUNCTION_END_NO_RETURN(void, glDeleteSync, sync)
@@ -1966,19 +2258,21 @@ index 9c0ec31..2c75d8a 100644
  NATIVE_FUNCTION_HEAD(void, glGetSynciv, GLsync sync, GLenum pname, GLsizei bufSize, GLsizei *length, GLint *values) NATIVE_FUNCTION_END_NO_RETURN(void, glGetSynciv, sync,pname,bufSize,length,values)
  NATIVE_FUNCTION_HEAD(void, glGetInteger64i_v, GLenum target, GLuint index, GLint64 *data) NATIVE_FUNCTION_END_NO_RETURN(void, glGetInteger64i_v, target,index,data)
 diff --git a/MobileGlues-cpp/gl/multidraw.cpp b/MobileGlues-cpp/gl/multidraw.cpp
-index b925887..ad5a7f1 100644
+index b925887..f5d5149 100644
 --- a/MobileGlues-cpp/gl/multidraw.cpp
 +++ b/MobileGlues-cpp/gl/multidraw.cpp
-@@ -5,6 +5,8 @@
+@@ -5,7 +5,10 @@
  // SPDX-License-Identifier: LGPL-2.1-only
  // End of Source File Header
  
 +#include "../config/secco_opts.h"
 +#include "../config/secco_prof.h"
  #include "multidraw.h"
++#include "secco_ring.h"
  #include "../config/settings.h"
  #include "buffer.h"
-@@ -583,6 +585,7 @@ typedef void (*glMultiDrawElements_t)(GLenum, const GLsizei*, GLenum, const void
+ #include "enable.h"
+@@ -583,9 +586,17 @@ typedef void (*glMultiDrawElements_t)(GLenum, const GLsizei*, GLenum, const void
  
  void glMultiDrawElements(GLenum mode, const GLsizei* count, GLenum type, const void* const* indices,
                           GLsizei primcount) {
@@ -1986,7 +2280,17 @@ index b925887..ad5a7f1 100644
      static glMultiDrawElements_t func_ptr = nullptr;
  
      if (func_ptr == nullptr) {
-@@ -616,6 +619,7 @@ typedef void (*glMultiDrawElementsBaseVertex_t)(GLenum, GLsizei*, GLenum, const
++        // Secco MDI flag: prefer the batched indirect call when the driver has
++        // it. The chosen backend keeps the normal validation and fallback chain,
++        // so a driver that rejects the call still degrades safely.
++        if (secco_opt_enabled(SECCO_OPT_MDI) && g_gles_caps.GL_EXT_multi_draw_indirect &&
++            GLES.glMultiDrawElementsIndirectEXT) {
++            func_ptr = mg_glMultiDrawElements_multiindirect;
++        } else
+         switch (multidraw_backend_of(md_entry_t::Elements)) {
+         case md_backend_t::Indirect:
+             func_ptr = mg_glMultiDrawElements_indirect;
+@@ -616,9 +627,14 @@ typedef void (*glMultiDrawElementsBaseVertex_t)(GLenum, GLsizei*, GLenum, const
  
  void glMultiDrawElementsBaseVertex(GLenum mode, GLsizei* counts, GLenum type, const void* const* indices,
                                     GLsizei primcount, const GLint* basevertex) {
@@ -1994,7 +2298,56 @@ index b925887..ad5a7f1 100644
      static glMultiDrawElementsBaseVertex_t func_ptr = nullptr;
  
      if (func_ptr == nullptr) {
-@@ -682,7 +686,7 @@ static bool prepare_indirect_buffer(const GLsizei* counts, GLenum type, const vo
++        if (secco_opt_enabled(SECCO_OPT_MDI) && g_gles_caps.GL_EXT_multi_draw_indirect &&
++            GLES.glMultiDrawElementsIndirectEXT) {
++            func_ptr = mg_glMultiDrawElementsBaseVertex_multiindirect;
++        } else
+         switch (multidraw_backend_of(md_entry_t::ElementsBaseVertex)) {
+         case md_backend_t::Indirect:
+             func_ptr = mg_glMultiDrawElementsBaseVertex_indirect;
+@@ -651,8 +667,9 @@ void glMultiDrawElementsBaseVertex(GLenum mode, GLsizei* counts, GLenum type, co
+ // Returns false when the command buffer could not be prepared; the caller must
+ // then fall back rather than issue a draw from an unwritten buffer.
+ static bool prepare_indirect_buffer(const GLsizei* counts, GLenum type, const void* const* indices, GLsizei primcount,
+-                                    const GLint* basevertex, GLuint* out_prev_binding) {
++                                    const GLint* basevertex, GLuint* out_prev_binding, GLintptr* out_offset) {
+     if (primcount <= 0) return false;
++    *out_offset = 0;
+ 
+     const GLsizei elementSize = mg_index_size(type);
+     if (elementSize == 0) return false;
+@@ -677,12 +694,38 @@ static bool prepare_indirect_buffer(const GLsizei* counts, GLenum type, const vo
+     const GLuint prev = mg_driver_bound_buffer(GL_DRAW_INDIRECT_BUFFER);
+     *out_prev_binding = prev;
+ 
++    // Secco: stage the command list once and let the internal ring (single
++    // arena and/or persistent map) carry the upload when its flags are on. The
++    // legacy dedicated buffer below stays the fallback on every failure.
++    static thread_local std::vector<draw_elements_indirect_command_t> staged;
++    if (staged.size() < static_cast<size_t>(primcount)) staged.resize(static_cast<size_t>(primcount));
++    if (secco_ring_enabled()) {
++        draw_elements_indirect_command_t* sp = staged.data();
++        for (GLsizei i = 0; i < primcount; ++i) {
++            const uintptr_t byteOffset = reinterpret_cast<uintptr_t>(indices[i]);
++            const GLsizei c = counts[i] > 0 ? counts[i] : 0;
++            sp[i].firstIndex = static_cast<GLuint>(byteOffset / static_cast<uintptr_t>(elementSize));
++            sp[i].count = static_cast<GLuint>(c);
++            sp[i].instanceCount = 1;
++            sp[i].baseVertex = basevertex ? basevertex[i] : 0;
++            sp[i].reservedMustBeZero = 0;
++        }
++        GLuint ring_buffer = 0;
++        GLintptr ring_offset = 0;
++        const size_t bytes = static_cast<size_t>(primcount) * sizeof(draw_elements_indirect_command_t);
++        if (secco_ring_upload(bytes, 16, sp, &ring_buffer, &ring_offset)) {
++            SECCO_RAW_BUFFER_BIND(GL_DRAW_INDIRECT_BUFFER, ring_buffer);
++            *out_offset = ring_offset;
++            return true;
++        }
++    }
++
+     if (!g_indirect_cmds_inited) {
+         GLES.glGenBuffers(1, &g_indirectbuffer);
          g_cmdbufsize = 0;
          g_indirect_cmds_inited = true;
      }
@@ -2003,7 +2356,7 @@ index b925887..ad5a7f1 100644
  
      if (g_cmdbufsize < primcount) {
          size_t sz = g_cmdbufsize > 0 ? static_cast<size_t>(g_cmdbufsize) : 1;
-@@ -705,7 +709,7 @@ static bool prepare_indirect_buffer(const GLsizei* counts, GLenum type, const vo
+@@ -705,7 +748,7 @@ static bool prepare_indirect_buffer(const GLsizei* counts, GLenum type, const vo
              // forces a fresh allocation attempt next time; keeping the stale value
              // would skip the resize branch forever and make every later map fail.
              g_cmdbufsize = 0;
@@ -2012,7 +2365,26 @@ index b925887..ad5a7f1 100644
              return false;
          }
          g_cmdbufsize = static_cast<GLsizei>(sz);
-@@ -810,7 +814,7 @@ void mg_glMultiDrawElementsBaseVertex_drawelements(GLenum mode, GLsizei* counts,
+@@ -722,17 +765,7 @@ static bool prepare_indirect_buffer(const GLsizei* counts, GLenum type, const vo
+     // hand out a pointer for a buffer it is still reading is a perfectly ordinary
+     // thing, not a reason to give up on indirect drawing.
+     //
+-    // thread_local for the same reason as mg_zero_basevertex: nothing in this
+-    // file takes a lock, and two threads can each have a current context.
+-    static thread_local std::vector<draw_elements_indirect_command_t> staged;
+-    // Grown only, like basevertex_staging in drawing.cpp:294 and the rebased
+-    // and zeros vectors below. A plain resize() to the exact length shrinks
+-    // after a small draw and then value-initialises the difference on the next
+-    // large one, a memset of the tail that the fill loop below overwrites
+-    // anyway. Only the first primcount commands are read, by the loop and by
+-    // the glBufferSubData length, so the size past them never matters.
+-    if (staged.size() < static_cast<size_t>(primcount))
+-        staged.resize(static_cast<size_t>(primcount));
++    // staged and its growth rule are set up above, before the ring attempt.
+     draw_elements_indirect_command_t* pcmds = staged.data();
+ 
+     for (GLsizei i = 0; i < primcount; ++i) {
+@@ -810,7 +843,7 @@ void mg_glMultiDrawElementsBaseVertex_drawelements(GLenum mode, GLsizei* counts,
          if (rebased.size() < static_cast<size_t>(count)) rebased.resize(static_cast<size_t>(count));
  
          if (prevElementBuffer != 0) {
@@ -2021,7 +2393,7 @@ index b925887..ad5a7f1 100644
              void* srcData =
                  GLES.glMapBufferRange(GL_ELEMENT_ARRAY_BUFFER, static_cast<GLintptr>(reinterpret_cast<uintptr_t>(indices[i])),
                                        static_cast<GLsizeiptr>(count) * indexSize, GL_MAP_READ_BIT);
-@@ -820,7 +824,7 @@ void mg_glMultiDrawElementsBaseVertex_drawelements(GLenum mode, GLsizei* counts,
+@@ -820,7 +853,7 @@ void mg_glMultiDrawElementsBaseVertex_drawelements(GLenum mode, GLsizei* counts,
                  // Let the driver apply the base vertex instead of dropping it.
                  MD_WARN_ONCE("multidraw drawelements: element buffer is not mappable for reading, "
                               "using driver base vertex");
@@ -2030,16 +2402,29 @@ index b925887..ad5a7f1 100644
                  if (GLES.glDrawElementsBaseVertex) {
                      GLES.glDrawElementsBaseVertex(mode, count, type, indices[i], bv);
                  } else if (bv == 0) {
-@@ -857,7 +861,7 @@ void mg_glMultiDrawElementsBaseVertex_drawelements(GLenum mode, GLsizei* counts,
+@@ -857,15 +890,24 @@ void mg_glMultiDrawElementsBaseVertex_drawelements(GLenum mode, GLsizei* counts,
              continue;
          }
  
 -        GLES.glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, g_scratch_ibo);
-+        SECCO_RAW_BUFFER_BIND(GL_ELEMENT_ARRAY_BUFFER, g_scratch_ibo);
-         GLES.glBufferData(GL_ELEMENT_ARRAY_BUFFER, static_cast<GLsizeiptr>(count) * sizeof(GLuint), rebased.data(),
-                           GL_STREAM_DRAW);
-         // The rebased stream is 32-bit regardless of the source width.
-@@ -865,7 +869,7 @@ void mg_glMultiDrawElementsBaseVertex_drawelements(GLenum mode, GLsizei* counts,
+-        GLES.glBufferData(GL_ELEMENT_ARRAY_BUFFER, static_cast<GLsizeiptr>(count) * sizeof(GLuint), rebased.data(),
+-                          GL_STREAM_DRAW);
+-        // The rebased stream is 32-bit regardless of the source width.
+-        GLES.glDrawElements(mode, count, GL_UNSIGNED_INT, nullptr);
++        GLuint ring_buffer = 0;
++        GLintptr ring_offset = 0;
++        const size_t rebased_bytes = static_cast<size_t>(count) * sizeof(GLuint);
++        if (secco_ring_enabled() && secco_ring_upload(rebased_bytes, 4, rebased.data(), &ring_buffer, &ring_offset)) {
++            SECCO_RAW_BUFFER_BIND(GL_ELEMENT_ARRAY_BUFFER, ring_buffer);
++            GLES.glDrawElements(mode, count, GL_UNSIGNED_INT,
++                                reinterpret_cast<const void*>(static_cast<uintptr_t>(ring_offset)));
++        } else {
++            SECCO_RAW_BUFFER_BIND(GL_ELEMENT_ARRAY_BUFFER, g_scratch_ibo);
++            GLES.glBufferData(GL_ELEMENT_ARRAY_BUFFER, static_cast<GLsizeiptr>(rebased_bytes), rebased.data(),
++                              GL_STREAM_DRAW);
++            // The rebased stream is 32-bit regardless of the source width.
++            GLES.glDrawElements(mode, count, GL_UNSIGNED_INT, nullptr);
++        }
      }
  
      if (force_fixed) GLES.glDisable(GL_PRIMITIVE_RESTART_FIXED_INDEX);
@@ -2048,7 +2433,22 @@ index b925887..ad5a7f1 100644
  
      CHECK_GL_ERROR
  }
-@@ -924,7 +928,7 @@ void mg_glMultiDrawElementsBaseVertex_indirect(GLenum mode, GLsizei* counts, GLe
+@@ -913,18 +955,20 @@ void mg_glMultiDrawElementsBaseVertex_indirect(GLenum mode, GLsizei* counts, GLe
+     prepareForDraw();
+ 
+     GLuint prevIndirectBuffer = 0;
+-    if (!prepare_indirect_buffer(counts, type, indices, primcount, basevertex, &prevIndirectBuffer)) {
++    GLintptr baseOffset = 0;
++    if (!prepare_indirect_buffer(counts, type, indices, primcount, basevertex, &prevIndirectBuffer, &baseOffset)) {
+         md_fall_elements_bv(md_backend_t::Indirect, mode, counts, type, indices, primcount, basevertex);
+         return;
+     }
+ 
+     for (GLsizei i = 0; i < primcount; ++i) {
+         if (counts[i] <= 0) continue;
+-        const GLvoid* offset = reinterpret_cast<GLvoid*>(i * sizeof(draw_elements_indirect_command_t));
++        const GLvoid* offset = reinterpret_cast<GLvoid*>(static_cast<uintptr_t>(baseOffset) +
++                                                         i * sizeof(draw_elements_indirect_command_t));
          GLES.glDrawElementsIndirect(mode, type, offset);
      }
  
@@ -2057,7 +2457,22 @@ index b925887..ad5a7f1 100644
  
      CHECK_GL_ERROR
  }
-@@ -957,7 +961,7 @@ void mg_glMultiDrawElements_indirect(GLenum mode, const GLsizei* count, GLenum t
+@@ -946,18 +990,20 @@ void mg_glMultiDrawElements_indirect(GLenum mode, const GLsizei* count, GLenum t
+     prepareForDraw();
+ 
+     GLuint prevIndirectBuffer = 0;
+-    if (!prepare_indirect_buffer(count, type, indices, primcount, nullptr, &prevIndirectBuffer)) {
++    GLintptr baseOffset = 0;
++    if (!prepare_indirect_buffer(count, type, indices, primcount, nullptr, &prevIndirectBuffer, &baseOffset)) {
+         md_fall_elements(md_backend_t::Indirect, mode, count, type, indices, primcount);
+         return;
+     }
+ 
+     for (GLsizei i = 0; i < primcount; ++i) {
+         if (count[i] <= 0) continue;
+-        const GLvoid* offset = reinterpret_cast<GLvoid*>(i * sizeof(draw_elements_indirect_command_t));
++        const GLvoid* offset = reinterpret_cast<GLvoid*>(static_cast<uintptr_t>(baseOffset) +
++                                                         i * sizeof(draw_elements_indirect_command_t));
          GLES.glDrawElementsIndirect(mode, type, offset);
      }
  
@@ -2066,25 +2481,47 @@ index b925887..ad5a7f1 100644
      CHECK_GL_ERROR
  }
  
-@@ -994,7 +998,7 @@ void mg_glMultiDrawElementsBaseVertex_multiindirect(GLenum mode, GLsizei* counts
+@@ -987,14 +1033,16 @@ void mg_glMultiDrawElementsBaseVertex_multiindirect(GLenum mode, GLsizei* counts
+     prepareForDraw();
  
-     GLES.glMultiDrawElementsIndirectEXT(mode, type, 0, primcount, 0);
+     GLuint prevIndirectBuffer = 0;
+-    if (!prepare_indirect_buffer(counts, type, indices, primcount, basevertex, &prevIndirectBuffer)) {
++    GLintptr baseOffset = 0;
++    if (!prepare_indirect_buffer(counts, type, indices, primcount, basevertex, &prevIndirectBuffer, &baseOffset)) {
+         md_fall_elements_bv(md_backend_t::MultiIndirect, mode, counts, type, indices, primcount, basevertex);
+         return;
+     }
+ 
+-    GLES.glMultiDrawElementsIndirectEXT(mode, type, 0, primcount, 0);
++    GLES.glMultiDrawElementsIndirectEXT(mode, type, reinterpret_cast<const void*>(static_cast<uintptr_t>(baseOffset)),
++                                        primcount, 0);
  
 -    GLES.glBindBuffer(GL_DRAW_INDIRECT_BUFFER, prevIndirectBuffer);
 +    SECCO_RAW_BUFFER_BIND(GL_DRAW_INDIRECT_BUFFER, prevIndirectBuffer);
  
      CHECK_GL_ERROR
  }
-@@ -1023,7 +1027,7 @@ void mg_glMultiDrawElements_multiindirect(GLenum mode, const GLsizei* count, GLe
+@@ -1016,14 +1064,16 @@ void mg_glMultiDrawElements_multiindirect(GLenum mode, const GLsizei* count, GLe
+     prepareForDraw();
  
-     GLES.glMultiDrawElementsIndirectEXT(mode, type, 0, primcount, 0);
+     GLuint prevIndirectBuffer = 0;
+-    if (!prepare_indirect_buffer(count, type, indices, primcount, nullptr, &prevIndirectBuffer)) {
++    GLintptr baseOffset = 0;
++    if (!prepare_indirect_buffer(count, type, indices, primcount, nullptr, &prevIndirectBuffer, &baseOffset)) {
+         md_fall_elements(md_backend_t::MultiIndirect, mode, count, type, indices, primcount);
+         return;
+     }
+ 
+-    GLES.glMultiDrawElementsIndirectEXT(mode, type, 0, primcount, 0);
++    GLES.glMultiDrawElementsIndirectEXT(mode, type, reinterpret_cast<const void*>(static_cast<uintptr_t>(baseOffset)),
++                                        primcount, 0);
  
 -    GLES.glBindBuffer(GL_DRAW_INDIRECT_BUFFER, prevIndirectBuffer);
 +    SECCO_RAW_BUFFER_BIND(GL_DRAW_INDIRECT_BUFFER, prevIndirectBuffer);
  
      CHECK_GL_ERROR
  }
-@@ -1535,7 +1539,7 @@ GLAPI GLAPIENTRY void mg_glMultiDrawElementsBaseVertex_compute(GLenum mode, GLsi
+@@ -1535,7 +1585,7 @@ GLAPI GLAPIENTRY void mg_glMultiDrawElementsBaseVertex_compute(GLenum mode, GLsi
      // a short allocation makes every invocation return early, nothing is written,
      // and the draw below would read an uninitialised index buffer.
      auto upload_ssbo = [](GLuint buf, size_t bytes, const void* data, const char* what) -> bool {
@@ -2093,7 +2530,7 @@ index b925887..ad5a7f1 100644
          GLES.glBufferData(GL_SHADER_STORAGE_BUFFER, static_cast<GLsizeiptr>(bytes), data, GL_DYNAMIC_DRAW);
          GLint got = 0;
          GLES.glGetBufferParameteriv(GL_SHADER_STORAGE_BUFFER, GL_BUFFER_SIZE, &got);
-@@ -1550,7 +1554,7 @@ GLAPI GLAPIENTRY void mg_glMultiDrawElementsBaseVertex_compute(GLenum mode, GLsi
+@@ -1550,7 +1600,7 @@ GLAPI GLAPIENTRY void mg_glMultiDrawElementsBaseVertex_compute(GLenum mode, GLsi
                       "draw command buffer") ||
          !upload_ssbo(g_prefixsumbuffer, sizeof(GLuint) * static_cast<size_t>(primcount), prefix_sum.data(),
                       "prefix sum buffer")) {
@@ -2102,7 +2539,7 @@ index b925887..ad5a7f1 100644
          md_fall_elements_bv(md_backend_t::Compute, mode, counts, type, indices, primcount, basevertex);
          return;
      }
-@@ -1559,7 +1563,7 @@ GLAPI GLAPIENTRY void mg_glMultiDrawElementsBaseVertex_compute(GLenum mode, GLsi
+@@ -1559,7 +1609,7 @@ GLAPI GLAPIENTRY void mg_glMultiDrawElementsBaseVertex_compute(GLenum mode, GLsi
      // draw from racing this dispatch (write-after-read); do not turn this into
      // glBufferSubData without adding a fence.
      const size_t output_bytes = sizeof(GLuint) * static_cast<size_t>(total_indices);
@@ -2111,7 +2548,7 @@ index b925887..ad5a7f1 100644
      GLES.glBufferData(GL_SHADER_STORAGE_BUFFER, static_cast<GLsizeiptr>(output_bytes), nullptr, GL_DYNAMIC_DRAW);
  
      // Verify by query rather than by glGetError: the output buffer is about to be
-@@ -1567,12 +1571,12 @@ GLAPI GLAPIENTRY void mg_glMultiDrawElementsBaseVertex_compute(GLenum mode, GLsi
+@@ -1567,12 +1617,12 @@ GLAPI GLAPIENTRY void mg_glMultiDrawElementsBaseVertex_compute(GLenum mode, GLsi
      // was never allocated would render garbage.
      GLint output_size = 0;
      GLES.glGetBufferParameteriv(GL_SHADER_STORAGE_BUFFER, GL_BUFFER_SIZE, &output_size);
@@ -2126,7 +2563,7 @@ index b925887..ad5a7f1 100644
          md_fall_elements_bv(md_backend_t::Compute, mode, counts, type, indices, primcount, basevertex);
          return;
      }
-@@ -1602,7 +1606,7 @@ GLAPI GLAPIENTRY void mg_glMultiDrawElementsBaseVertex_compute(GLenum mode, GLsi
+@@ -1602,7 +1652,7 @@ GLAPI GLAPIENTRY void mg_glMultiDrawElementsBaseVertex_compute(GLenum mode, GLsi
                  GLES.glBindBufferBase(GL_SHADER_STORAGE_BUFFER, i, static_cast<GLuint>(prev_ssbo_base[i]));
              }
          }
@@ -2135,7 +2572,7 @@ index b925887..ad5a7f1 100644
      };
  
      GLES.glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 0, ibo);
-@@ -1665,11 +1669,11 @@ GLAPI GLAPIENTRY void mg_glMultiDrawElementsBaseVertex_compute(GLenum mode, GLsi
+@@ -1665,11 +1715,11 @@ GLAPI GLAPIENTRY void mg_glMultiDrawElementsBaseVertex_compute(GLenum mode, GLsi
  
      LOG_D("draw")
      GLES.glUseProgram(static_cast<GLuint>(prev_program));
@@ -2150,7 +2587,7 @@ index b925887..ad5a7f1 100644
  }
  
  void mg_glMultiDrawElements_compute(GLenum mode, const GLsizei* count, GLenum type, const void* const* indices,
-@@ -1788,7 +1792,7 @@ static bool prepare_arrays_indirect_buffer(const GLint* first, const GLsizei* co
+@@ -1788,7 +1838,7 @@ static bool prepare_arrays_indirect_buffer(const GLint* first, const GLsizei* co
          GLES.glGenBuffers(1, &g_arrays_indirectbuffer);
          g_arrays_cmdbufsize = 0;
      }
@@ -2159,7 +2596,7 @@ index b925887..ad5a7f1 100644
  
      if (g_arrays_cmdbufsize < drawcount) {
          size_t sz = g_arrays_cmdbufsize > 0 ? static_cast<size_t>(g_arrays_cmdbufsize) : 1;
-@@ -1804,7 +1808,7 @@ static bool prepare_arrays_indirect_buffer(const GLint* first, const GLsizei* co
+@@ -1804,7 +1854,7 @@ static bool prepare_arrays_indirect_buffer(const GLint* first, const GLsizei* co
              MD_WARN_ONCE("multidraw arrays: indirect buffer allocation failed (wanted %zu bytes, got %d)", wanted,
                           real_size);
              g_arrays_cmdbufsize = 0;
@@ -2168,7 +2605,7 @@ index b925887..ad5a7f1 100644
              return false;
          }
          g_arrays_cmdbufsize = static_cast<GLsizei>(sz);
-@@ -1815,7 +1819,7 @@ static bool prepare_arrays_indirect_buffer(const GLint* first, const GLsizei* co
+@@ -1815,7 +1865,7 @@ static bool prepare_arrays_indirect_buffer(const GLint* first, const GLsizei* co
          GL_MAP_WRITE_BIT | GL_MAP_INVALIDATE_BUFFER_BIT));
      if (!cmds) {
          MD_WARN_ONCE("multidraw arrays: failed to map the indirect command buffer");
@@ -2177,7 +2614,7 @@ index b925887..ad5a7f1 100644
          return false;
      }
  
-@@ -1828,7 +1832,7 @@ static bool prepare_arrays_indirect_buffer(const GLint* first, const GLsizei* co
+@@ -1828,7 +1878,7 @@ static bool prepare_arrays_indirect_buffer(const GLint* first, const GLsizei* co
  
      if (GLES.glUnmapBuffer(GL_DRAW_INDIRECT_BUFFER) == GL_FALSE) {
          MD_WARN_ONCE("multidraw arrays: indirect command buffer contents lost on unmap");
@@ -2186,7 +2623,7 @@ index b925887..ad5a7f1 100644
          return false;
      }
      return true;
-@@ -1893,20 +1897,21 @@ void mg_glMultiDrawArrays_multiindirect(GLenum mode, const GLint* first, const G
+@@ -1893,20 +1943,21 @@ void mg_glMultiDrawArrays_multiindirect(GLenum mode, const GLint* first, const G
          if (err != GL_NO_ERROR) {
              MD_WARN_ONCE("multidraw arrays: glMultiDrawArraysIndirectEXT failed with 0x%04x, disabling", err);
              g_arrays_mdi_state = md_probe_state_t::Failed;
@@ -2210,7 +2647,7 @@ index b925887..ad5a7f1 100644
      static glMultiDrawArrays_t func_ptr = nullptr;
  
      if (func_ptr == nullptr) {
-@@ -1929,6 +1934,7 @@ void glMultiDrawArrays(GLenum mode, const GLint* first, const GLsizei* count, GL
+@@ -1929,6 +1980,7 @@ void glMultiDrawArrays(GLenum mode, const GLint* first, const GLsizei* count, GL
  void glMultiDrawArraysIndirect(GLenum mode, const void* indirect, GLsizei drawcount, GLsizei stride) {
      LOG()
      if (drawcount <= 0) return;
@@ -2218,7 +2655,7 @@ index b925887..ad5a7f1 100644
      if (stride < 0) {
          MD_WARN_ONCE("glMultiDrawArraysIndirect: negative stride %d", stride);
          return;
-@@ -1963,6 +1969,7 @@ void glMultiDrawElementsIndirect(GLenum mode, GLenum type, const void* indirect,
+@@ -1963,6 +2015,7 @@ void glMultiDrawElementsIndirect(GLenum mode, GLenum type, const void* indirect,
                                   GLsizei stride) {
      LOG()
      if (drawcount <= 0) return;
@@ -2226,7 +2663,7 @@ index b925887..ad5a7f1 100644
      if (stride < 0) {
          MD_WARN_ONCE("glMultiDrawElementsIndirect: negative stride %d", stride);
          return;
-@@ -2155,7 +2162,7 @@ static bool mg_indirect_count(GLenum mode, GLenum type, bool is_elements, const
+@@ -2155,7 +2208,7 @@ static bool mg_indirect_count(GLenum mode, GLenum type, bool is_elements, const
              else
                  GLES.glBindBufferBase(GL_SHADER_STORAGE_BUFFER, i, static_cast<GLuint>(prev_base[i]));
          }
@@ -2235,7 +2672,7 @@ index b925887..ad5a7f1 100644
      };
  
      // Every source command must be inside the bound indirect buffer, and the
-@@ -2167,7 +2174,7 @@ static bool mg_indirect_count(GLenum mode, GLenum type, bool is_elements, const
+@@ -2167,7 +2220,7 @@ static bool mg_indirect_count(GLenum mode, GLenum type, bool is_elements, const
                                static_cast<uint64_t>(maxdrawcount - 1) * static_cast<uint64_t>(src_stride) +
                                static_cast<uint64_t>(cmd_bytes);
      GLint src_size = 0;
@@ -2244,7 +2681,7 @@ index b925887..ad5a7f1 100644
      GLES.glGetBufferParameteriv(GL_DRAW_INDIRECT_BUFFER, GL_BUFFER_SIZE, &src_size);
      if (src_size < 0 || src_span > static_cast<uint64_t>(src_size)) {
          MD_WARN_ONCE("multidraw count: commands run past the end of the indirect buffer (%llu > %d), nothing drawn",
-@@ -2176,11 +2183,11 @@ static bool mg_indirect_count(GLenum mode, GLenum type, bool is_elements, const
+@@ -2176,11 +2229,11 @@ static bool mg_indirect_count(GLenum mode, GLenum type, bool is_elements, const
      }
  
      GLint param_size = 0;
@@ -2258,7 +2695,7 @@ index b925887..ad5a7f1 100644
          return false;
      }
  
-@@ -2189,7 +2196,7 @@ static bool mg_indirect_count(GLenum mode, GLenum type, bool is_elements, const
+@@ -2189,7 +2242,7 @@ static bool mg_indirect_count(GLenum mode, GLenum type, bool is_elements, const
      const size_t dst_bytes = static_cast<size_t>(maxdrawcount) * static_cast<size_t>(cmd_bytes);
      if (dst_bytes > static_cast<size_t>(std::numeric_limits<GLint>::max())) {
          MD_WARN_ONCE("multidraw count: %zu bytes of commands is too large, nothing drawn", dst_bytes);
@@ -2267,7 +2704,7 @@ index b925887..ad5a7f1 100644
          return false;
      }
  
-@@ -2198,16 +2205,16 @@ static bool mg_indirect_count(GLenum mode, GLenum type, bool is_elements, const
+@@ -2198,16 +2251,16 @@ static bool mg_indirect_count(GLenum mode, GLenum type, bool is_elements, const
      // buffer, from racing this dispatch's writes -- the same invariant the index
      // fusion path relies on. Do not turn this into a size check plus reuse
      // without adding a fence.
@@ -2287,7 +2724,7 @@ index b925887..ad5a7f1 100644
  
      GLES.glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 0, src_bound);
      GLES.glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 1, param_real);
-@@ -2236,7 +2243,7 @@ static bool mg_indirect_count(GLenum mode, GLenum type, bool is_elements, const
+@@ -2236,7 +2289,7 @@ static bool mg_indirect_count(GLenum mode, GLenum type, bool is_elements, const
      GLES.glUseProgram(static_cast<GLuint>(prev_program));
  
      prepareForDraw();
@@ -2296,7 +2733,7 @@ index b925887..ad5a7f1 100644
  
      const bool have_mdi = g_gles_caps.GL_EXT_multi_draw_indirect &&
                            (is_elements ? GLES.glMultiDrawElementsIndirectEXT != nullptr
-@@ -2258,11 +2265,11 @@ static bool mg_indirect_count(GLenum mode, GLenum type, bool is_elements, const
+@@ -2258,11 +2311,11 @@ static bool mg_indirect_count(GLenum mode, GLenum type, bool is_elements, const
          }
      } else {
          MD_WARN_ONCE("multidraw count: no indirect draw entry point, nothing drawn");
@@ -2372,6 +2809,433 @@ index ee45bb4..257a815 100644
 +    SECCO_RAW_BUFFER_BIND(GL_ELEMENT_ARRAY_BUFFER, prev_ibo);
      return true;
  }
+diff --git a/MobileGlues-cpp/gl/secco_ring.cpp b/MobileGlues-cpp/gl/secco_ring.cpp
+new file mode 100644
+index 0000000..1ddf6d2
+--- /dev/null
++++ b/MobileGlues-cpp/gl/secco_ring.cpp
+@@ -0,0 +1,250 @@
++// Secco internal upload ring (single large arena + optional persistent map).
++// SPDX-License-Identifier: LGPL-2.1-only
++#include "secco_ring.h"
++
++#include "../config/secco_opts.h"
++#include "../egl/context.h"
++#include "../gles/loader.h"
++#include "log.h"
++#include "mg.h"
++
++#include <atomic>
++#include <string.h>
++
++#ifndef GL_MAP_PERSISTENT_BIT
++#define GL_MAP_PERSISTENT_BIT 0x0040
++#endif
++#ifndef GL_MAP_COHERENT_BIT
++#define GL_MAP_COHERENT_BIT 0x0080
++#endif
++#ifndef GL_SYNC_GPU_COMMANDS_COMPLETE
++#define GL_SYNC_GPU_COMMANDS_COMPLETE 0x9117
++#endif
++#ifndef GL_ALREADY_SIGNALED
++#define GL_ALREADY_SIGNALED 0x911A
++#endif
++#ifndef GL_CONDITION_SATISFIED
++#define GL_CONDITION_SATISFIED 0x911C
++#endif
++
++namespace {
++
++constexpr int kSlices = 3;
++constexpr size_t kSliceBytes = 256 * 1024;
++constexpr size_t kArenaBytes = kSlices * kSliceBytes;
++
++struct slice_t {
++    size_t used;
++    GLsync fence;
++};
++
++struct ring_state_t {
++    bool checked_ctx;
++    unsigned long long owner_ctx;
++    bool inited;
++    bool failed;
++    bool persistent;
++    GLuint buffer;
++    unsigned char* mapped;
++    int current;
++    slice_t slices[kSlices];
++};
++
++// Per-thread because a current EGL context is per-thread, matching the
++// thread_local tables in gl/buffer.cpp and gl/multidraw.cpp.
++thread_local ring_state_t t_ring{};
++
++std::atomic<unsigned long long> g_uploads{0};
++std::atomic<unsigned long long> g_bytes{0};
++std::atomic<unsigned long long> g_wraps{0};
++std::atomic<unsigned long long> g_fallbacks{0};
++
++unsigned long long current_ctx_id() {
++    return g_current_ctx ? g_current_ctx->id : 0;
++}
++
++void reset_state() {
++    memset(&t_ring, 0, sizeof(t_ring));
++    t_ring.owner_ctx = current_ctx_id();
++    t_ring.checked_ctx = true;
++}
++
++bool driver_persistent_capable() {
++    return g_gles_caps.GL_EXT_buffer_storage && GLES.glBufferStorageEXT != nullptr &&
++           GLES.glMapBufferRange != nullptr;
++}
++
++int wanted_mode() {
++    const bool persist = secco_opt_enabled(SECCO_OPT_PERSIST);
++    const bool arena = secco_opt_enabled(SECCO_OPT_ARENA);
++    if (!persist && !arena) return 0;
++    if (persist && driver_persistent_capable()) return 2;
++    if (arena) return 1;
++    // Persistent requested, driver cannot do it, arena not enabled: legacy.
++    return 0;
++}
++
++// Create the arena buffer without touching the application's visible bindings
++// or shadows. GL_COPY_WRITE_BUFFER is borrowed for the call and restored.
++bool init_ring(int mode) {
++    GLint prev = 0;
++    GLES.glGetIntegerv(GL_COPY_WRITE_BUFFER_BINDING, &prev);
++
++    GLuint buf = 0;
++    GLES.glGenBuffers(1, &buf);
++    if (!buf) return false;
++    SECCO_RAW_BUFFER_BIND(GL_COPY_WRITE_BUFFER, buf);
++
++    bool persistent = false;
++    unsigned char* mapped = nullptr;
++    if (mode == 2) {
++        const GLbitfield map_flags = GL_MAP_WRITE_BIT | GL_MAP_PERSISTENT_BIT | GL_MAP_COHERENT_BIT;
++        GLES.glBufferStorageEXT(GL_COPY_WRITE_BUFFER, static_cast<GLsizeiptr>(kArenaBytes), nullptr, map_flags);
++        mapped = static_cast<unsigned char*>(
++            GLES.glMapBufferRange(GL_COPY_WRITE_BUFFER, 0, static_cast<GLsizeiptr>(kArenaBytes), map_flags));
++        if (mapped) {
++            persistent = true;
++        } else {
++            LOG_W_FORCE("secco-ring: persistent map failed, using arena with sub-upload");
++            mode = 1;
++        }
++    }
++    if (!persistent) {
++        GLES.glBufferData(GL_COPY_WRITE_BUFFER, static_cast<GLsizeiptr>(kArenaBytes), nullptr, GL_DYNAMIC_DRAW);
++        GLint real_size = 0;
++        GLES.glGetBufferParameteriv(GL_COPY_WRITE_BUFFER, GL_BUFFER_SIZE, &real_size);
++        if (real_size < static_cast<GLint>(kArenaBytes)) {
++            LOG_W_FORCE("secco-ring: arena allocation failed (wanted %zu bytes, got %d)", kArenaBytes, real_size);
++            SECCO_RAW_BUFFER_BIND(GL_COPY_WRITE_BUFFER, static_cast<GLuint>(prev));
++            GLES.glDeleteBuffers(1, &buf);
++            return false;
++        }
++    }
++
++    SECCO_RAW_BUFFER_BIND(GL_COPY_WRITE_BUFFER, static_cast<GLuint>(prev));
++
++    t_ring.buffer = buf;
++    t_ring.mapped = mapped;
++    t_ring.persistent = persistent;
++    t_ring.current = 0;
++    for (int i = 0; i < kSlices; ++i) {
++        t_ring.slices[i].used = 0;
++        t_ring.slices[i].fence = nullptr;
++    }
++    t_ring.inited = true;
++    LOG_V("secco-ring: arena ready mode=%s size=%zu", persistent ? "persistent" : "arena", kArenaBytes);
++    return true;
++}
++
++bool fence_signalled(GLsync fence) {
++    if (!fence || !GLES.glClientWaitSync) return true;
++    const GLenum r = GLES.glClientWaitSync(fence, 0, 0);
++    return r == GL_ALREADY_SIGNALED || r == GL_CONDITION_SATISFIED;
++}
++
++} // namespace
++
++extern "C" int secco_ring_enabled(void)
++{
++    return wanted_mode() != 0;
++}
++
++extern "C" int secco_ring_persistent_active(void)
++{
++    return wanted_mode() == 2;
++}
++
++extern "C" void secco_ring_context_reset(void)
++{
++    // Names belong to the context that is no longer current. Forgetting them is
++    // enough: deleting through the wrong context would touch someone else's
++    // object, and a destroyed context already freed its own.
++    memset(&t_ring, 0, sizeof(t_ring));
++    t_ring.owner_ctx = current_ctx_id();
++    t_ring.checked_ctx = true;
++}
++
++extern "C" int secco_ring_upload(size_t bytes, size_t alignment, const void* data, GLuint* out_buffer,
++                                 GLintptr* out_offset)
++{
++    const int mode = wanted_mode();
++    if (mode == 0 || !data || bytes == 0 || bytes > kSliceBytes || !out_buffer || !out_offset) return 0;
++
++    if (!t_ring.checked_ctx) {
++        t_ring.owner_ctx = current_ctx_id();
++        t_ring.checked_ctx = true;
++    } else if (t_ring.owner_ctx != current_ctx_id()) {
++        reset_state();
++    }
++    if (!t_ring.inited) {
++        if (t_ring.failed) {
++            g_fallbacks.fetch_add(1, std::memory_order_relaxed);
++            return 0;
++        }
++        if (!init_ring(mode)) {
++            t_ring.failed = true;
++            g_fallbacks.fetch_add(1, std::memory_order_relaxed);
++            return 0;
++        }
++    }
++
++    if (alignment < 1) alignment = 1;
++    const size_t align = alignment;
++    slice_t& cur = t_ring.slices[t_ring.current];
++    size_t start = (cur.used + align - 1) & ~(align - 1);
++    if (start + bytes > kSliceBytes) {
++        // Leave this slice: record a fence so the GPU's use of it can be tracked,
++        // then advance to the next slice. Never wait: if the next slice is still
++        // in flight, the caller uses the legacy path for this upload.
++        if (cur.used > 0 && GLES.glFenceSync) {
++            if (cur.fence && GLES.glDeleteSync) GLES.glDeleteSync(cur.fence);
++            cur.fence = GLES.glFenceSync(GL_SYNC_GPU_COMMANDS_COMPLETE, 0);
++        }
++        const int next = (t_ring.current + 1) % kSlices;
++        slice_t& ns = t_ring.slices[next];
++        if (ns.used > 0 && ns.fence && !fence_signalled(ns.fence)) {
++            g_fallbacks.fetch_add(1, std::memory_order_relaxed);
++            return 0;
++        }
++        if (ns.fence && GLES.glDeleteSync) {
++            GLES.glDeleteSync(ns.fence);
++            ns.fence = nullptr;
++        }
++        ns.used = 0;
++        t_ring.current = next;
++        g_wraps.fetch_add(1, std::memory_order_relaxed);
++        start = 0;
++    }
++
++    const size_t offset = static_cast<size_t>(t_ring.current) * kSliceBytes + start;
++    if (t_ring.persistent) {
++        memcpy(t_ring.mapped + offset, data, bytes);
++    } else {
++        GLint prev = 0;
++        GLES.glGetIntegerv(GL_COPY_WRITE_BUFFER_BINDING, &prev);
++        SECCO_RAW_BUFFER_BIND(GL_COPY_WRITE_BUFFER, t_ring.buffer);
++        GLES.glBufferSubData(GL_COPY_WRITE_BUFFER, static_cast<GLintptr>(offset), static_cast<GLsizeiptr>(bytes), data);
++        SECCO_RAW_BUFFER_BIND(GL_COPY_WRITE_BUFFER, static_cast<GLuint>(prev));
++    }
++
++    t_ring.slices[t_ring.current].used = start + bytes;
++    *out_buffer = t_ring.buffer;
++    *out_offset = static_cast<GLintptr>(offset);
++    g_uploads.fetch_add(1, std::memory_order_relaxed);
++    g_bytes.fetch_add(bytes, std::memory_order_relaxed);
++    return 1;
++}
++
++extern "C" void secco_ring_get_stats(unsigned long long* uploads, unsigned long long* bytes,
++                                     unsigned long long* wraps, unsigned long long* fallbacks, int* mode)
++{
++    if (uploads) *uploads = g_uploads.load(std::memory_order_relaxed);
++    if (bytes) *bytes = g_bytes.load(std::memory_order_relaxed);
++    if (wraps) *wraps = g_wraps.load(std::memory_order_relaxed);
++    if (fallbacks) *fallbacks = g_fallbacks.load(std::memory_order_relaxed);
++    if (mode) {
++        int m = wanted_mode();
++        if (m == 2 && !driver_persistent_capable()) m = 0;
++        *mode = m;
++    }
++}
+diff --git a/MobileGlues-cpp/gl/secco_ring.h b/MobileGlues-cpp/gl/secco_ring.h
+new file mode 100644
+index 0000000..eb52408
+--- /dev/null
++++ b/MobileGlues-cpp/gl/secco_ring.h
+@@ -0,0 +1,53 @@
++// Secco internal upload ring (single large arena + optional persistent map).
++// SPDX-License-Identifier: LGPL-2.1-only
++//
++// Only driver-internal transient buffers use this ring: multi-draw indirect
++// command lists and rebased index streams produced by the frontend. Application
++// buffer objects are never sub-allocated here, so their GL semantics (size,
++// mapping, readback, deletion) stay untouched.
++//
++// The ring is a single GL buffer split into three slices. A slice is never
++// reused until the fence recorded when it was left has signalled, so the CPU
++// cannot write over data the GPU is still reading. If the next slice is still
++// in use, the upload returns 0 and the caller uses the unmodified legacy path.
++//
++// Modes:
++//   seccoOptArena only     -> single arena buffer, uploads with glBufferSubData.
++//   seccoOptPersistent     -> single arena buffer with EXT_buffer_storage,
++//                             mapped once and written directly (coherent).
++// If persistent mapping is requested but unsupported by the driver, the upload
++// falls back to the arena when seccoOptArena is also on, otherwise to legacy.
++#ifndef SECCO_RING_H
++#define SECCO_RING_H
++
++#include <stddef.h>
++#include <stdint.h>
++#include <GLES3/gl32.h>
++
++#ifdef __cplusplus
++extern "C" {
++#endif
++
++// Nonzero when at least one ring flag is on.
++int secco_ring_enabled(void);
++// Nonzero when the ring will map the arena persistently (flag on and driver
++// supports EXT_buffer_storage).
++int secco_ring_persistent_active(void);
++
++// Reserve `bytes` (aligned up to `alignment`, must be a power of two) in the
++// ring and copy `data` into it. On success writes the ring buffer name and the
++// byte offset of the upload and returns 1. On failure returns 0 and the caller
++// must use the legacy path. Never blocks: an in-flight slice means fallback.
++int secco_ring_upload(size_t bytes, size_t alignment, const void* data, GLuint* out_buffer, GLintptr* out_offset);
++
++void secco_ring_context_reset(void);
++
++// Counters for diagnostics: mode 0 = disabled, 1 = arena, 2 = persistent.
++void secco_ring_get_stats(unsigned long long* uploads, unsigned long long* bytes, unsigned long long* wraps,
++                          unsigned long long* fallbacks, int* mode);
++
++#ifdef __cplusplus
++}
++#endif
++
++#endif // SECCO_RING_H
+diff --git a/MobileGlues-cpp/gl/secco_state.cpp b/MobileGlues-cpp/gl/secco_state.cpp
+new file mode 100644
+index 0000000..71413f5
+--- /dev/null
++++ b/MobileGlues-cpp/gl/secco_state.cpp
+@@ -0,0 +1,43 @@
++// Secco extra state-change filter.
++// SPDX-License-Identifier: LGPL-2.1-only
++#include "secco_state.h"
++
++#include <atomic>
++#include <string.h>
++
++namespace {
++
++constexpr size_t kMaxBytes = 16;
++
++struct state_cache_t {
++    unsigned char valid[SECCO_STATE_SLOT_COUNT];
++    unsigned char data[SECCO_STATE_SLOT_COUNT][kMaxBytes];
++};
++
++// Per-thread: GL states belong to the current context of the calling thread.
++thread_local state_cache_t t_cache{};
++std::atomic<unsigned long long> g_skips{0};
++
++} // namespace
++
++extern "C" int secco_state_skip(int slot, const void* value, size_t size)
++{
++    if (slot < 0 || slot >= SECCO_STATE_SLOT_COUNT || size > kMaxBytes) return 0;
++    if (t_cache.valid[slot] && memcmp(t_cache.data[slot], value, size) == 0) {
++        g_skips.fetch_add(1, std::memory_order_relaxed);
++        return 1;
++    }
++    memcpy(t_cache.data[slot], value, size);
++    t_cache.valid[slot] = 1;
++    return 0;
++}
++
++extern "C" void secco_state_reset(void)
++{
++    memset(&t_cache, 0, sizeof(t_cache));
++}
++
++extern "C" unsigned long long secco_state_skips(void)
++{
++    return g_skips.load(std::memory_order_relaxed);
++}
+diff --git a/MobileGlues-cpp/gl/secco_state.h b/MobileGlues-cpp/gl/secco_state.h
+new file mode 100644
+index 0000000..780694f
+--- /dev/null
++++ b/MobileGlues-cpp/gl/secco_state.h
+@@ -0,0 +1,57 @@
++// Secco extra state-change filter.
++// SPDX-License-Identifier: LGPL-2.1-only
++//
++// Frontend wrapper state that MobileGlues forwards on every call: depth, blend,
++// cull, front face, scissor, polygon offset, line width, color mask, clear
++// depth/stencil, stencil state. Only active with seccoOptState; when off every
++// call reaches the driver as before.
++//
++// Values are compared byte-for-byte with the last value sent to the driver.
++// The cache is dropped on context switch. Internal paths that write these
++// values directly restore them before returning; FSR1 changes viewport and
++// clear color, which are deliberately not cached here.
++#ifndef SECCO_STATE_H
++#define SECCO_STATE_H
++
++#include <stddef.h>
++
++enum secco_state_slot {
++    SECCO_STATE_DEPTH_FUNC = 0,
++    SECCO_STATE_DEPTH_MASK,
++    SECCO_STATE_DEPTH_RANGE,
++    SECCO_STATE_COLOR_MASK,
++    SECCO_STATE_BLEND_FUNC,
++    SECCO_STATE_BLEND_FUNC_SEPARATE,
++    SECCO_STATE_BLEND_EQUATION,
++    SECCO_STATE_BLEND_EQUATION_SEPARATE,
++    SECCO_STATE_CULL_FACE,
++    SECCO_STATE_FRONT_FACE,
++    SECCO_STATE_POLYGON_OFFSET,
++    SECCO_STATE_LINE_WIDTH,
++    SECCO_STATE_SCISSOR,
++    SECCO_STATE_CLEAR_DEPTH,
++    SECCO_STATE_CLEAR_STENCIL,
++    SECCO_STATE_STENCIL_FUNC,
++    SECCO_STATE_STENCIL_MASK,
++    SECCO_STATE_STENCIL_OP,
++    SECCO_STATE_SLOT_COUNT
++};
++
++#ifdef __cplusplus
++extern "C" {
++#endif
++
++// Returns nonzero when the new value equals the last value sent to the driver
++// (the caller can skip the driver call). Updates the cache otherwise.
++int secco_state_skip(int slot, const void* value, size_t size);
++
++void secco_state_reset(void);
++
++// Number of skipped calls, for diagnostics.
++unsigned long long secco_state_skips(void);
++
++#ifdef __cplusplus
++}
++#endif
++
++#endif // SECCO_STATE_H
 diff --git a/MobileGlues-cpp/gl/texture.cpp b/MobileGlues-cpp/gl/texture.cpp
 index f4dd2f7..70028ec 100644
 --- a/MobileGlues-cpp/gl/texture.cpp

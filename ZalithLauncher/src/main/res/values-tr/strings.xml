@@ -1387,4 +1387,12 @@
     <string name="renderer_config_secco_opt_prof_desc">Her 300 karede kare süresi, chunk yükleme, senkronizasyon beklemesi ve builder CPU istatistiklerini logcat satırına yaz. Çizimi değiştirmez.</string>
     <string name="renderer_config_secco_opt_gputimer_title">Teşhis: GPU yükleme zamanlayıcısı</string>
     <string name="renderer_config_secco_opt_gputimer_desc">Arabellek yüklemelerinin GPU süresini ölçmek için GL zamanlayıcı sorguları kullan. Chunk profili açık olmalı. Küçük GPU yükü ekler.</string>
+    <string name="renderer_config_secco_opt_mdi_title">Çizim: çoklu çizim indirect</string>
+    <string name="renderer_config_secco_opt_mdi_desc">Sürücü destekliyorsa toplu indirect çoklu çizim yolunu tercih et. Hata olursa seçili yedeğe döner.</string>
+    <string name="renderer_config_secco_opt_state_title">Çizim: tekrar eden durum çağrılarını atla</string>
+    <string name="renderer_config_secco_opt_state_desc">Değeri değişmeyen derinlik, karışım, yüz eleme, makas ve temizleme durum çağrılarını atla.</string>
+    <string name="renderer_config_secco_opt_persistent_title">Çizim: kalıcı eşlenmiş yükleme halkası</string>
+    <string name="renderer_config_secco_opt_persistent_desc">İç çoklu çizim ve indeks yüklemeleri için kalıcı eşlenmiş tampon kullan. GL_EXT_buffer_storage gerekir; yoksa normal yol kullanılır.</string>
+    <string name="renderer_config_secco_opt_arena_title">Çizim: tek büyük arena tamponu</string>
+    <string name="renderer_config_secco_opt_arena_desc">İç çoklu çizim ve indeks yüklemelerini her çağrıda ayırmak yerine tek büyük tampona koy. Kullanımdaki verinin üzerine yazmamak için çit kullanır.</string>
 </resources>
