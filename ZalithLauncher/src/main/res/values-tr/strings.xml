@@ -1367,4 +1367,20 @@
     <string name="secco_backup_failed">Başarısız: %1$s</string>
     <string name="secco_backup_delete_confirm">Bu yedek silinsin mi? Geri alınamaz.</string>
     <string name="secco_backup_note">Geri yükleme hiçbir dünyanın üzerine yazmaz, yanına yeni bir kopya oluşturur.</string>
+    <string name="renderer_config_secco_opt_vao_title">Teşhis: gereksiz VAO bağlamayı atla</string>
+    <string name="renderer_config_secco_opt_vao_desc">Aynı VAO tekrar bağlanınca glBindVertexArray çağrısını atla. Kapalı = referans davranış.</string>
+    <string name="renderer_config_secco_opt_fbo_title">Teşhis: gereksiz FBO bağlamayı atla</string>
+    <string name="renderer_config_secco_opt_fbo_desc">Aynı framebuffer tekrar bağlanınca glBindFramebuffer çağrısını atla (FSR1 açıkken asla atlanmaz).</string>
+    <string name="renderer_config_secco_opt_buffer_title">Teşhis: gereksiz buffer bağlamayı atla</string>
+    <string name="renderer_config_secco_opt_buffer_desc">Eleman dizisi olmayan hedeflerde bağlama değişmediyse glBindBuffer çağrısını atla.</string>
+    <string name="renderer_config_secco_opt_uniform_title">Teşhis: buffer-texture uniform önbelleği</string>
+    <string name="renderer_config_secco_opt_uniform_desc">Program ve buffer texture değişmediyse tekrar eden glUniform1i çağrılarını atla.</string>
+    <string name="renderer_config_secco_opt_texsub_title">Teşhis: boş doku yüklemeyi atla</string>
+    <string name="renderer_config_secco_opt_texsub_desc">Genişlik veya yükseklik sıfırsa glTexSubImage2D sürücü çağrısını atla.</string>
+    <string name="renderer_config_secco_opt_clear_title">Teşhis: boş clear işlemini atla</string>
+    <string name="renderer_config_secco_opt_clear_desc">Clear maskesi sıfırsa glClear sürücü çağrısını atla.</string>
+    <string name="renderer_config_secco_opt_draw_title">Teşhis: sıfır sayılı çizimi atla</string>
+    <string name="renderer_config_secco_opt_draw_desc">Sayı veya örnek sayısı sıfır ya da negatifse glDrawElements sürücü çağrısını atla.</string>
+    <string name="renderer_config_secco_opt_memlog_title">Teşhis: bellek günlüğü</string>
+    <string name="renderer_config_secco_opt_memlog_desc">Her 600 çizimde RSS, tepe RSS ve atlama sayaçlarını logcat satırına yaz. Çizimi değiştirmez.</string>
 </resources>

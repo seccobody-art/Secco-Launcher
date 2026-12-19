@@ -3205,4 +3205,21 @@
     <string name="secco_backup_failed">Failed: %1$s</string>
     <string name="secco_backup_delete_confirm">Delete this backup? This cannot be undone.</string>
     <string name="secco_backup_note">Restoring never overwrites a world. It creates a new copy next to it.</string>
+    <!-- Secco Renderer per-optimization diagnostic switches (default off = reference MobileGlues behavior) -->
+    <string name="renderer_config_secco_opt_vao_title">Diag: skip redundant VAO bind</string>
+    <string name="renderer_config_secco_opt_vao_desc">Skip glBindVertexArray when the same VAO is bound again. Off = reference behavior.</string>
+    <string name="renderer_config_secco_opt_fbo_title">Diag: skip redundant FBO bind</string>
+    <string name="renderer_config_secco_opt_fbo_desc">Skip glBindFramebuffer when the same framebuffer is bound again (never with FSR1).</string>
+    <string name="renderer_config_secco_opt_buffer_title">Diag: skip redundant buffer bind</string>
+    <string name="renderer_config_secco_opt_buffer_desc">Skip glBindBuffer for non-element-array targets when the binding is unchanged.</string>
+    <string name="renderer_config_secco_opt_uniform_title">Diag: buffer-texture uniform cache</string>
+    <string name="renderer_config_secco_opt_uniform_desc">Skip repeated glUniform1i calls when program and buffer texture are unchanged.</string>
+    <string name="renderer_config_secco_opt_texsub_title">Diag: skip empty texture upload</string>
+    <string name="renderer_config_secco_opt_texsub_desc">Skip glTexSubImage2D driver call when width or height is zero.</string>
+    <string name="renderer_config_secco_opt_clear_title">Diag: skip empty clear</string>
+    <string name="renderer_config_secco_opt_clear_desc">Skip glClear driver call when the clear mask is zero.</string>
+    <string name="renderer_config_secco_opt_draw_title">Diag: skip zero-count draw</string>
+    <string name="renderer_config_secco_opt_draw_desc">Skip glDrawElements driver call when count or instance count is zero or less.</string>
+    <string name="renderer_config_secco_opt_memlog_title">Diag: memory log</string>
+    <string name="renderer_config_secco_opt_memlog_desc">Write RSS, peak RSS and skip counters to logcat every 600 draws. Does not change rendering.</string>
 </resources>

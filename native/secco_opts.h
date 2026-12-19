@@ -1,0 +1,91 @@
+// Secco diagnostic options and state shadows.
+// SPDX-License-Identifier: LGPL-2.1-only
+//
+// Each Secco optimization can be switched on and off independently so that a
+// slowdown can be attributed to one optimization on a real device.
+// Bit values match config.json keys (seccoOptVao, ...) and the SECCO_OPTS env
+// var. Default is OFF for every optimization: a build with no flags is the
+// unmodified MobileGlues behavior.
+#ifndef SECCO_OPTS_H
+#define SECCO_OPTS_H
+
+#include <stdint.h>
+
+enum {
+    SECCO_OPT_VAO = 0,
+    SECCO_OPT_FBO = 1,
+    SECCO_OPT_BUFFER = 2,
+    SECCO_OPT_UNIFORM = 3,
+    SECCO_OPT_TEXSUB = 4,
+    SECCO_OPT_CLEAR = 5,
+    SECCO_OPT_DRAW = 6,
+    SECCO_OPT_MEMLOG = 7,
+};
+
+enum {
+    SECCO_STAT_VAO = 0,
+    SECCO_STAT_FBO,
+    SECCO_STAT_BUFFER,
+    SECCO_STAT_UNIFORM,
+    SECCO_STAT_TEXSUB,
+    SECCO_STAT_CLEAR,
+    SECCO_STAT_DRAW,
+    SECCO_STAT_COUNT
+};
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+void secco_opts_init(void);
+uint32_t secco_opts_mask(void);
+int secco_opt_enabled(int bit);
+void secco_opts_log(void);
+void secco_stat_total(int kind);
+void secco_stat_skip(int kind);
+void secco_stats_reset(void);
+
+// Returns a JSON string with counters and memory readings. Exported.
+const char* mg_secco_get_stats(void);
+
+#ifdef __cplusplus
+}
+
+// Reset all driver-side shadows (context switch).
+void secco_context_reset(void);
+
+// Shadow helpers for the skipped binds. A shadow is only valid while no code
+// path binds directly through GLES. The raw wrappers below invalidate it.
+int secco_shadow_vao_try_skip(unsigned int app_vao);
+void secco_shadow_vao_set(unsigned int app_vao);
+void secco_raw_vao_bind(void);
+
+int secco_shadow_fbo_try_skip(unsigned int target, unsigned int draw_fb);
+void secco_shadow_fbo_set(unsigned int target, unsigned int draw_fb);
+void secco_shadow_fbo_invalidate(void);
+void secco_raw_fbo_bind(unsigned int target);
+
+int secco_shadow_buffer_try_skip(unsigned int target, unsigned int app_buf, unsigned int real_buf);
+void secco_shadow_buffer_set(unsigned int target, unsigned int app_buf, unsigned int real_buf);
+void secco_raw_buffer_bind(unsigned int target);
+
+// Every direct driver bind goes through these macros so the matching shadow is
+// invalidated before the driver binding changes out of the tracked path.
+#define SECCO_RAW_VAO_BIND(v)                                                                                          \
+    do {                                                                                                               \
+        secco_raw_vao_bind();                                                                                          \
+        GLES.glBindVertexArray(v);                                                                                     \
+    } while (0)
+#define SECCO_RAW_FBO_BIND(t, v)                                                                                       \
+    do {                                                                                                               \
+        secco_raw_fbo_bind(t);                                                                                         \
+        GLES.glBindFramebuffer((t), (v));                                                                              \
+    } while (0)
+#define SECCO_RAW_BUFFER_BIND(t, v)                                                                                    \
+    do {                                                                                                               \
+        secco_raw_buffer_bind(t);                                                                                      \
+        GLES.glBindBuffer((t), (v));                                                                                   \
+    } while (0)
+#endif
+
+#endif // SECCO_OPTS_H

@@ -237,6 +237,62 @@ object SeccoRenderer : ConfigurableRenderer {
             option(3, R.string.renderer_config_mg_fsr1_balanced)
             option(4, R.string.renderer_config_mg_fsr1_performance)
         }
+        switch(
+            id = "seccoOptVao",
+            title = R.string.renderer_config_secco_opt_vao_title,
+            description = R.string.renderer_config_secco_opt_vao_desc,
+            default = false,
+            target = ConfigTarget.JsonField("seccoOptVao")
+        )
+        switch(
+            id = "seccoOptFbo",
+            title = R.string.renderer_config_secco_opt_fbo_title,
+            description = R.string.renderer_config_secco_opt_fbo_desc,
+            default = false,
+            target = ConfigTarget.JsonField("seccoOptFbo")
+        )
+        switch(
+            id = "seccoOptBuffer",
+            title = R.string.renderer_config_secco_opt_buffer_title,
+            description = R.string.renderer_config_secco_opt_buffer_desc,
+            default = false,
+            target = ConfigTarget.JsonField("seccoOptBuffer")
+        )
+        switch(
+            id = "seccoOptUniform",
+            title = R.string.renderer_config_secco_opt_uniform_title,
+            description = R.string.renderer_config_secco_opt_uniform_desc,
+            default = false,
+            target = ConfigTarget.JsonField("seccoOptUniform")
+        )
+        switch(
+            id = "seccoOptTexSub",
+            title = R.string.renderer_config_secco_opt_texsub_title,
+            description = R.string.renderer_config_secco_opt_texsub_desc,
+            default = false,
+            target = ConfigTarget.JsonField("seccoOptTexSub")
+        )
+        switch(
+            id = "seccoOptClear",
+            title = R.string.renderer_config_secco_opt_clear_title,
+            description = R.string.renderer_config_secco_opt_clear_desc,
+            default = false,
+            target = ConfigTarget.JsonField("seccoOptClear")
+        )
+        switch(
+            id = "seccoOptDraw",
+            title = R.string.renderer_config_secco_opt_draw_title,
+            description = R.string.renderer_config_secco_opt_draw_desc,
+            default = false,
+            target = ConfigTarget.JsonField("seccoOptDraw")
+        )
+        switch(
+            id = "seccoOptMemLog",
+            title = R.string.renderer_config_secco_opt_memlog_title,
+            description = R.string.renderer_config_secco_opt_memlog_desc,
+            default = false,
+            target = ConfigTarget.JsonField("seccoOptMemLog")
+        )
     }
 
     override val legacyConfigKeys: List<String> = listOf("builtin:seccorenderer")

@@ -1,0 +1,1096 @@
+diff --git a/MobileGlues-cpp/CMakeLists.txt b/MobileGlues-cpp/CMakeLists.txt
+index 6a76915..ec0769f 100644
+--- a/MobileGlues-cpp/CMakeLists.txt
++++ b/MobileGlues-cpp/CMakeLists.txt
+@@ -1,5 +1,5 @@
+ cmake_minimum_required(VERSION 3.22.1)
+-project("mobileglues")
++project("seccoglues")
+ enable_language(CXX)
+ set(CMAKE_CXX_STANDARD 20)
+ set(CMAKE_CXX_STANDARD_REQUIRED ON)
+@@ -127,6 +127,7 @@ add_library(${CMAKE_PROJECT_NAME} SHARED
+     config/gpu_utils.cpp
+     config/settings.cpp
+     config/stats.cpp
++    config/secco_opts.cpp
+ )
+ 
+ target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
+diff --git a/MobileGlues-cpp/config/config.cpp b/MobileGlues-cpp/config/config.cpp
+index 9d11453..9385704 100644
+--- a/MobileGlues-cpp/config/config.cpp
++++ b/MobileGlues-cpp/config/config.cpp
+@@ -109,6 +109,17 @@ int config_get_int(char* name) {
+     return item->valueint;
+ }
+ 
++// Secco: accept both JSON booleans (launcher switches) and numbers.
++int secco_config_get_flag(const char* name)
++{
++    if (config_json == NULL) return -1;
++    cJSON* item = cJSON_GetObjectItem(config_json, const_cast<char*>(name));
++    if (item == NULL) return -1;
++    if (cJSON_IsBool(item)) return cJSON_IsTrue(item) ? 1 : 0;
++    if (cJSON_IsNumber(item)) return item->valueint > 0 ? 1 : 0;
++    return -1;
++}
++
+ char* config_get_string(char* name) {
+     if (config_json == NULL) {
+         return NULL;
+diff --git a/MobileGlues-cpp/config/config.h b/MobileGlues-cpp/config/config.h
+index 972948a..c7e3578 100644
+--- a/MobileGlues-cpp/config/config.h
++++ b/MobileGlues-cpp/config/config.h
+@@ -26,6 +26,7 @@ extern "C"
+     int config_refresh();
+     int config_get_int(char* name);
+     char* config_get_string(char* name);
++    int secco_config_get_flag(const char* name);
+     void config_cleanup();
+ 
+ #ifdef __cplusplus
+diff --git a/MobileGlues-cpp/egl/context.cpp b/MobileGlues-cpp/egl/context.cpp
+index 10f78e5..bef73bd 100644
+--- a/MobileGlues-cpp/egl/context.cpp
++++ b/MobileGlues-cpp/egl/context.cpp
+@@ -6,6 +6,7 @@
+ // End of Source File Header
+ 
+ #include "context.h"
++#include "../config/secco_opts.h"
+ #include "../gl/log.h"
+ #include "../gl/mg.h"
+ #include "trace.h"
+@@ -254,6 +255,7 @@ void mg_context_make_current(EGLDisplay dpy, EGLSurface draw, EGLSurface read, E
+         mg_texture_bind_context(0, 0);
+         mg_framebuffer_bind_context(0);
+         mg_fsr1_bind_context(0);
++        secco_context_reset();
+         // Releasing here is why eglDestroyContext can be called on a context
+         // that is still current: the record outlives the EGL handle until the
+         // last thread lets go of it.
+@@ -285,6 +287,7 @@ void mg_context_make_current(EGLDisplay dpy, EGLSurface draw, EGLSurface read, E
+     mg_texture_bind_context(g_current_ctx->id, g_current_ctx->share_group->id);
+     mg_framebuffer_bind_context(g_current_ctx->id);
+     mg_fsr1_bind_context(g_current_ctx->id);
++    secco_context_reset();
+     // Repoint the shared gl_state at this context's copy. Everything that reads
+     // gl_state-> keeps working unchanged; it simply stops being one set of values
+     // for every context in the process.
+diff --git a/MobileGlues-cpp/gl/FSR1/FSR1.cpp b/MobileGlues-cpp/gl/FSR1/FSR1.cpp
+index 7ce7d19..6808691 100644
+--- a/MobileGlues-cpp/gl/FSR1/FSR1.cpp
++++ b/MobileGlues-cpp/gl/FSR1/FSR1.cpp
+@@ -4,6 +4,7 @@
+ //   https://www.gnu.org/licenses/old-licenses/lgpl-2.1.txt
+ // SPDX-License-Identifier: LGPL-2.1-only
+ // End of Source File Header
++#include "../../config/secco_opts.h"
+ #include "FSR1.h"
+ #include <mutex>
+ #include <ska/flat_hash_map.hpp>
+@@ -104,8 +105,8 @@ struct GLStateGuard {
+ 
+     ~GLStateGuard() {
+         if (saved & GUARD_PROGRAM) GLES.glUseProgram(prevProgram);
+-        if (saved & GUARD_VAO) GLES.glBindVertexArray(prevVAO);
+-        if (saved & GUARD_ARRAY_BUFFER) GLES.glBindBuffer(GL_ARRAY_BUFFER, prevArrayBuffer);
++        if (saved & GUARD_VAO) SECCO_RAW_VAO_BIND(prevVAO);
++        if (saved & GUARD_ARRAY_BUFFER) SECCO_RAW_BUFFER_BIND(GL_ARRAY_BUFFER, prevArrayBuffer);
+         if (saved & GUARD_TEXTURE) {
+             // Unit 0 is current for the guard's lifetime, but say so anyway: a body
+             // is free to move the active unit as long as this line puts it back.
+@@ -115,8 +116,8 @@ struct GLStateGuard {
+         }
+         if (saved & GUARD_RENDERBUFFER) GLES.glBindRenderbuffer(GL_RENDERBUFFER, prevRenderbuffer);
+         if (saved & GUARD_FRAMEBUFFER) {
+-            GLES.glBindFramebuffer(GL_READ_FRAMEBUFFER, prevReadFBO);
+-            GLES.glBindFramebuffer(GL_DRAW_FRAMEBUFFER, prevDrawFBO);
++            SECCO_RAW_FBO_BIND(GL_READ_FRAMEBUFFER, prevReadFBO);
++            SECCO_RAW_FBO_BIND(GL_DRAW_FRAMEBUFFER, prevDrawFBO);
+         }
+     }
+ };
+@@ -269,8 +270,8 @@ void InitFullscreenQuad() {
+     GLES.glGenVertexArrays(1, &FSR1_Context::g_quadVAO);
+     GLES.glGenBuffers(1, &FSR1_Context::g_quadVBO);
+ 
+-    GLES.glBindVertexArray(FSR1_Context::g_quadVAO);
+-    GLES.glBindBuffer(GL_ARRAY_BUFFER, FSR1_Context::g_quadVBO);
++    SECCO_RAW_VAO_BIND(FSR1_Context::g_quadVAO);
++    SECCO_RAW_BUFFER_BIND(GL_ARRAY_BUFFER, FSR1_Context::g_quadVBO);
+ 
+     GLES.glBufferData(GL_ARRAY_BUFFER, sizeof(quadVertices), quadVertices, GL_STATIC_DRAW);
+ 
+@@ -280,8 +281,8 @@ void InitFullscreenQuad() {
+     GLES.glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float), (void*)(2 * sizeof(float)));
+     GLES.glEnableVertexAttribArray(1);
+ 
+-    GLES.glBindBuffer(GL_ARRAY_BUFFER, 0);
+-    GLES.glBindVertexArray(0);
++    SECCO_RAW_BUFFER_BIND(GL_ARRAY_BUFFER, 0);
++    SECCO_RAW_VAO_BIND(0);
+ }
+ 
+ bool fsrInitialized = false;
+@@ -327,7 +328,7 @@ void InitFSRResources() {
+                                FSR1_Context::g_renderHeight);
+ 
+     GLES.glGenFramebuffers(1, &FSR1_Context::g_renderFBO);
+-    GLES.glBindFramebuffer(GL_FRAMEBUFFER, FSR1_Context::g_renderFBO);
++    SECCO_RAW_FBO_BIND(GL_FRAMEBUFFER, FSR1_Context::g_renderFBO);
+     GLES.glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, FSR1_Context::g_renderTexture, 0);
+     GLES.glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT, GL_RENDERBUFFER,
+                                    FSR1_Context::g_depthStencilRBO);
+@@ -343,10 +344,10 @@ void InitFSRResources() {
+     GLES.glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, 0);
+ 
+     GLES.glGenFramebuffers(1, &FSR1_Context::g_targetFBO);
+-    GLES.glBindFramebuffer(GL_FRAMEBUFFER, FSR1_Context::g_targetFBO);
++    SECCO_RAW_FBO_BIND(GL_FRAMEBUFFER, FSR1_Context::g_targetFBO);
+     GLES.glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, FSR1_Context::g_targetTexture, 0);
+ 
+-    GLES.glBindFramebuffer(GL_FRAMEBUFFER, FSR1_Context::g_renderFBO);
++    SECCO_RAW_FBO_BIND(GL_FRAMEBUFFER, FSR1_Context::g_renderFBO);
+ }
+ 
+ void RecreateFSRFBO() {
+@@ -379,7 +380,7 @@ void RecreateFSRFBO() {
+     GLES.glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH24_STENCIL8, FSR1_Context::g_renderWidth,
+                                FSR1_Context::g_renderHeight);
+     GLES.glGenFramebuffers(1, &FSR1_Context::g_renderFBO);
+-    GLES.glBindFramebuffer(GL_FRAMEBUFFER, FSR1_Context::g_renderFBO);
++    SECCO_RAW_FBO_BIND(GL_FRAMEBUFFER, FSR1_Context::g_renderFBO);
+     GLES.glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, FSR1_Context::g_renderTexture, 0);
+     GLES.glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT, GL_RENDERBUFFER,
+                                    FSR1_Context::g_depthStencilRBO);
+@@ -395,7 +396,7 @@ void RecreateFSRFBO() {
+     GLES.glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, 0);
+ 
+     GLES.glGenFramebuffers(1, &FSR1_Context::g_targetFBO);
+-    GLES.glBindFramebuffer(GL_FRAMEBUFFER, FSR1_Context::g_targetFBO);
++    SECCO_RAW_FBO_BIND(GL_FRAMEBUFFER, FSR1_Context::g_targetFBO);
+     GLES.glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, FSR1_Context::g_targetTexture, 0);
+ 
+     // The tracked draw binding names the render FBO for as long as the application
+@@ -420,7 +421,7 @@ void RecreateFSRFBO() {
+     state.framebuffer_recreated(oldRenderFBO, FSR1_Context::g_renderFBO);
+     state.framebuffer_recreated(oldTargetFBO, FSR1_Context::g_targetFBO);
+ 
+-    GLES.glBindFramebuffer(GL_FRAMEBUFFER, FSR1_Context::g_renderFBO);
++    SECCO_RAW_FBO_BIND(GL_FRAMEBUFFER, FSR1_Context::g_renderFBO);
+     GLES.glViewport(0, 0, FSR1_Context::g_renderWidth, FSR1_Context::g_renderHeight);
+ 
+     LOG_D("FSR1 resources recreated: render %dx%d, target %dx%d", FSR1_Context::g_renderWidth,
+@@ -435,7 +436,7 @@ void ApplyFSR() {
+     // the glBindVertexArray below cannot disturb it.
+     GLStateGuard state(GUARD_PROGRAM | GUARD_VAO | GUARD_TEXTURE | GUARD_FRAMEBUFFER);
+ 
+-    GLES.glBindFramebuffer(GL_FRAMEBUFFER, FSR1_Context::g_targetFBO);
++    SECCO_RAW_FBO_BIND(GL_FRAMEBUFFER, FSR1_Context::g_targetFBO);
+     GLES.glViewport(0, 0, FSR1_Context::g_targetWidth, FSR1_Context::g_targetHeight);
+     GLES.glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
+     GLES.glClear(GL_COLOR_BUFFER_BIT);
+@@ -459,11 +460,11 @@ void ApplyFSR() {
+                                      (float)FSR1_Context::g_renderHeight};
+     GLES.glUniform2fv(FSR1_Context::g_viewportSizeLoc, 1, viewportSize);
+ 
+-    GLES.glBindVertexArray(FSR1_Context::g_quadVAO);
++    SECCO_RAW_VAO_BIND(FSR1_Context::g_quadVAO);
+     GLES.glDrawArrays(GL_TRIANGLES, 0, 6);
+ 
+-    GLES.glBindFramebuffer(GL_READ_FRAMEBUFFER, FSR1_Context::g_targetFBO);
+-    GLES.glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
++    SECCO_RAW_FBO_BIND(GL_READ_FRAMEBUFFER, FSR1_Context::g_targetFBO);
++    SECCO_RAW_FBO_BIND(GL_DRAW_FRAMEBUFFER, 0);
+     GLES.glBlitFramebuffer(0, 0, FSR1_Context::g_targetWidth, FSR1_Context::g_targetHeight, 0, 0,
+                            FSR1_Context::g_targetWidth, FSR1_Context::g_targetHeight, GL_COLOR_BUFFER_BIT, GL_LINEAR);
+ 
+diff --git a/MobileGlues-cpp/gl/buffer.cpp b/MobileGlues-cpp/gl/buffer.cpp
+index d8fd66d..83fe09a 100644
+--- a/MobileGlues-cpp/gl/buffer.cpp
++++ b/MobileGlues-cpp/gl/buffer.cpp
+@@ -5,6 +5,7 @@
+ // SPDX-License-Identifier: LGPL-2.1-only
+ // End of Source File Header
+ 
++#include "../config/secco_opts.h"
+ #include "buffer.h"
+ #include "../egl/context.h"
+ #include <mutex>
+@@ -527,7 +528,15 @@ void glBindBuffer(GLenum target, GLuint buffer) {
+     }
+ 
+     if (!has_buffer(buffer) || buffer == 0) {
+-        GLES.glBindBuffer(target, buffer);
++        if (secco_opt_enabled(SECCO_OPT_BUFFER)) {
++            secco_stat_total(SECCO_STAT_BUFFER);
++            if (secco_shadow_buffer_try_skip(target, buffer, buffer)) {
++                secco_stat_skip(SECCO_STAT_BUFFER);
++                return;
++            }
++        }
++        SECCO_RAW_BUFFER_BIND(target, buffer);
++        secco_shadow_buffer_set(target, buffer, buffer);
+         CHECK_GL_ERROR
+         return;
+     }
+@@ -538,7 +547,15 @@ void glBindBuffer(GLenum target, GLuint buffer) {
+         CHECK_GL_ERROR
+     }
+     LOG_D("glBindBuffer: %d -> %d", buffer, real_buffer)
+-    GLES.glBindBuffer(target, real_buffer);
++    if (secco_opt_enabled(SECCO_OPT_BUFFER)) {
++        secco_stat_total(SECCO_STAT_BUFFER);
++        if (secco_shadow_buffer_try_skip(target, buffer, real_buffer)) {
++            secco_stat_skip(SECCO_STAT_BUFFER);
++            return;
++        }
++    }
++    SECCO_RAW_BUFFER_BIND(target, real_buffer);
++    secco_shadow_buffer_set(target, buffer, real_buffer);
+     CHECK_GL_ERROR
+ }
+ 
+@@ -855,14 +872,14 @@ void glTexBuffer(GLenum target, GLenum internalformat, GLuint buffer) {
+             return;
+         }
+ 
+-        GLES.glBindBuffer(GL_PIXEL_UNPACK_BUFFER, real_buffer);
++        SECCO_RAW_BUFFER_BIND(GL_PIXEL_UNPACK_BUFFER, real_buffer);
+         LOG_D("Bound GL_PIXEL_UNPACK_BUFFER to buffer %u", real_buffer);
+ 
+         GLint bufferSize;
+         GLES.glGetBufferParameteriv(GL_PIXEL_UNPACK_BUFFER, GL_BUFFER_SIZE, &bufferSize);
+         LOG_D("Buffer size = %d bytes", bufferSize);
+ 
+-        GLES.glBindBuffer(GL_PIXEL_UNPACK_BUFFER, 0);
++        SECCO_RAW_BUFFER_BIND(GL_PIXEL_UNPACK_BUFFER, 0);
+ 
+         GLES.glBindTexture(GL_TEXTURE_2D, boundTexture);
+         LOG_D("Binding texture %u to GL_TEXTURE_2D", boundTexture);
+@@ -904,7 +921,7 @@ void glTexBuffer(GLenum target, GLenum internalformat, GLuint buffer) {
+         // TODO: Optimize the glTexImage2D call
+         GLES.glTexImage2D(GL_TEXTURE_2D, 0, internalformat, width, height, 0, tb_format, tb_type, nullptr);
+ 
+-        GLES.glBindBuffer(GL_PIXEL_UNPACK_BUFFER, real_buffer);
++        SECCO_RAW_BUFFER_BIND(GL_PIXEL_UNPACK_BUFFER, real_buffer);
+ 
+         for (GLuint row = 0; row < height; ++row) {
+             // The last row is short whenever the element count is not a multiple
+@@ -945,7 +962,7 @@ void glTexBuffer(GLenum target, GLenum internalformat, GLuint buffer) {
+         GLES.glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, 0);
+         LOG_D("Set texture parameters: MIN_FILTER=NEAREST, MAG_FILTER=NEAREST, WRAP_S/T=CLAMP_TO_EDGE");
+ 
+-        GLES.glBindBuffer(GL_PIXEL_UNPACK_BUFFER, prev_pixel_buffer_binding);
++        SECCO_RAW_BUFFER_BIND(GL_PIXEL_UNPACK_BUFFER, prev_pixel_buffer_binding);
+ 
+         GLES.glActiveTexture(GL_TEXTURE0 + gl_state->current_tex_unit);
+ 
+@@ -998,12 +1015,12 @@ struct borrowed_target_t {
+         if (requested != GL_PARAMETER_BUFFER) return;
+         const GLuint real = find_real_buffer(find_bound_buffer(GL_PARAMETER_BUFFER_BINDING));
+         GLES.glGetIntegerv(GL_COPY_WRITE_BUFFER_BINDING, &saved);
+-        GLES.glBindBuffer(GL_COPY_WRITE_BUFFER, real);
++        SECCO_RAW_BUFFER_BIND(GL_COPY_WRITE_BUFFER, real);
+         target = GL_COPY_WRITE_BUFFER;
+         borrowed = true;
+     }
+     ~borrowed_target_t() {
+-        if (borrowed) GLES.glBindBuffer(GL_COPY_WRITE_BUFFER, static_cast<GLuint>(saved));
++        if (borrowed) SECCO_RAW_BUFFER_BIND(GL_COPY_WRITE_BUFFER, static_cast<GLuint>(saved));
+     }
+ 
+     borrowed_target_t(const borrowed_target_t&) = delete;
+@@ -1165,7 +1182,15 @@ void glBindVertexArray(GLuint array) {
+ 
+     if (!has_array(array) || array == 0) {
+         LOG_D("Does not have va=%d found!", array)
+-        GLES.glBindVertexArray(array);
++        if (secco_opt_enabled(SECCO_OPT_VAO)) {
++            secco_stat_total(SECCO_STAT_VAO);
++            if (secco_shadow_vao_try_skip(array)) {
++                secco_stat_skip(SECCO_STAT_VAO);
++                return;
++            }
++        }
++        SECCO_RAW_VAO_BIND(array);
++        secco_shadow_vao_set(array);
+         CHECK_GL_ERROR
+         return;
+     }
+@@ -1178,6 +1203,14 @@ void glBindVertexArray(GLuint array) {
+         CHECK_GL_ERROR
+     }
+     LOG_D("glBindVertexArray: %d -> %d", array, real_array)
+-    GLES.glBindVertexArray(real_array);
++    if (secco_opt_enabled(SECCO_OPT_VAO)) {
++        secco_stat_total(SECCO_STAT_VAO);
++        if (secco_shadow_vao_try_skip(array)) {
++            secco_stat_skip(SECCO_STAT_VAO);
++            return;
++        }
++    }
++    SECCO_RAW_VAO_BIND(real_array);
++    secco_shadow_vao_set(array);
+     CHECK_GL_ERROR
+ }
+diff --git a/MobileGlues-cpp/gl/drawing.cpp b/MobileGlues-cpp/gl/drawing.cpp
+index d3c9619..6b00a47 100644
+--- a/MobileGlues-cpp/gl/drawing.cpp
++++ b/MobileGlues-cpp/gl/drawing.cpp
+@@ -5,6 +5,7 @@
+ // SPDX-License-Identifier: LGPL-2.1-only
+ // End of Source File Header
+ 
++#include "../config/secco_opts.h"
+ #include "drawing.h"
+ #include "restart.h"
+ #include "buffer.h"
+@@ -144,6 +145,22 @@ const resolved_program_t& resolve_program(GLuint program) {
+ 
+ } // namespace
+ 
++namespace {
++struct secco_uniform_cache_t {
++    GLuint program;
++    GLuint tex;
++    GLint width;
++    GLint height;
++    bool valid;
++};
++thread_local secco_uniform_cache_t g_secco_uniform_cache{0, 0, 0, 0, false};
++} // namespace
++
++void mg_secco_uniform_cache_reset(void)
++{
++    g_secco_uniform_cache.valid = false;
++}
++
+ void setupBufferTextureUniforms(GLuint program) {
+     LOG_D("setupBufferTextureUniforms, program: %d", program);
+ 
+@@ -181,6 +198,16 @@ void setupBufferTextureUniforms(GLuint program) {
+     // to write without it.
+     if (!texObject) return;
+ 
++    if (secco_opt_enabled(SECCO_OPT_UNIFORM)) {
++        secco_stat_total(SECCO_STAT_UNIFORM);
++        if (g_secco_uniform_cache.valid && g_secco_uniform_cache.program == program &&
++            g_secco_uniform_cache.tex == texId && g_secco_uniform_cache.width == texObject->width &&
++            g_secco_uniform_cache.height == texObject->height) {
++            secco_stat_skip(SECCO_STAT_UNIFORM);
++            return;
++        }
++    }
++
+     bool wrote_sampler = false;
+     for (const GLint locSampler : info.samplers) {
+         if (locSampler < 0) continue;
+@@ -191,6 +218,9 @@ void setupBufferTextureUniforms(GLuint program) {
+ 
+     GLES.glUniform1i(info.locWidth, texObject->width);
+     GLES.glUniform1i(info.locHeight, texObject->height);
++    if (secco_opt_enabled(SECCO_OPT_UNIFORM)) {
++        g_secco_uniform_cache = {program, texId, texObject->width, texObject->height, true};
++    }
+ }
+ 
+ void prepareForDraw() {
+@@ -204,6 +234,13 @@ void glDrawElementsInstanced(GLenum mode, GLsizei count, GLenum type, const void
+     LOG()
+     LOG_D("glDrawElementsInstanced, mode: %d, count: %d, type: %d, indices: %p, primcount: %d", mode, count, type,
+           indices, primcount)
++    if (secco_opt_enabled(SECCO_OPT_DRAW)) {
++        secco_stat_total(SECCO_STAT_DRAW);
++        if (count <= 0 || primcount <= 0) {
++            secco_stat_skip(SECCO_STAT_DRAW);
++            return;
++        }
++    }
+     prepareForDraw();
+     if (mg_restart_needs_rewrite(type) && mg_draw_elements_restart(mode, count, type, indices, 0, primcount)) return;
+     const bool restart_fixed = mg_restart_needs_driver_fixed(type);
+@@ -216,6 +253,13 @@ void glDrawElementsInstanced(GLenum mode, GLsizei count, GLenum type, const void
+ void glDrawElements(GLenum mode, GLsizei count, GLenum type, const void* indices) {
+     LOG()
+     LOG_D("glDrawElements, mode: %d, count: %d, type: %d, indices: %p", mode, count, type, indices)
++    if (secco_opt_enabled(SECCO_OPT_DRAW)) {
++        secco_stat_total(SECCO_STAT_DRAW);
++        if (count <= 0) {
++            secco_stat_skip(SECCO_STAT_DRAW);
++            return;
++        }
++    }
+     prepareForDraw();
+     if (mg_restart_needs_rewrite(type) && mg_draw_elements_restart(mode, count, type, indices, 0, -1)) return;
+     const bool restart_fixed = mg_restart_needs_driver_fixed(type);
+@@ -355,7 +399,7 @@ void glDrawElementsBaseVertex(GLenum mode, GLsizei count, GLenum type, const voi
+             // Redundant on paper -- that buffer is already bound -- but it is what
+             // guarantees the map below reads the buffer this call resolved, the
+             // same way gl/restart.cpp and gl/multidraw.cpp do it.
+-            GLES.glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, prevElementBuffer);
++            SECCO_RAW_BUFFER_BIND(GL_ELEMENT_ARRAY_BUFFER, prevElementBuffer);
+             // Read-only, and it has to stay a map: gl/buffer.cpp tracks a buffer's
+             // size but never its contents, so there is no shadow copy of the index
+             // data to rebase from.
+@@ -399,12 +443,12 @@ void glDrawElementsBaseVertex(GLenum mode, GLsizei count, GLenum type, const voi
+         // pair per draw call.
+         basevertex_check_context();
+         if (!g_basevertex_ibo) GLES.glGenBuffers(1, &g_basevertex_ibo);
+-        GLES.glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, g_basevertex_ibo);
++        SECCO_RAW_BUFFER_BIND(GL_ELEMENT_ARRAY_BUFFER, g_basevertex_ibo);
+         GLES.glBufferData(GL_ELEMENT_ARRAY_BUFFER, static_cast<GLsizeiptr>(bytes), tempIndices, GL_STREAM_DRAW);
+ 
+         GLES.glDrawElements(mode, count, type, nullptr);
+ 
+-        GLES.glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, prevElementBuffer);
++        SECCO_RAW_BUFFER_BIND(GL_ELEMENT_ARRAY_BUFFER, prevElementBuffer);
+ 
+         CHECK_GL_ERROR
+     } else {
+diff --git a/MobileGlues-cpp/gl/framebuffer.cpp b/MobileGlues-cpp/gl/framebuffer.cpp
+index 320edc1..07b695f 100644
+--- a/MobileGlues-cpp/gl/framebuffer.cpp
++++ b/MobileGlues-cpp/gl/framebuffer.cpp
+@@ -5,6 +5,7 @@
+ // SPDX-License-Identifier: LGPL-2.1-only
+ // End of Source File Header
+ 
++#include "../config/secco_opts.h"
+ #include "framebuffer.h"
+ #include "../egl/context.h"
+ #include <mutex>
+@@ -202,11 +203,29 @@ void glBindFramebuffer(GLenum target, GLuint framebuffer) {
+         current_read_fbo = framebuffer;
+     }
+ 
++    if (secco_opt_enabled(SECCO_OPT_FBO)) {
++        secco_stat_total(SECCO_STAT_FBO);
++        // FSR1 redirects framebuffer 0 to its own render target on the draw
++        // binding, and its quads bind the driver directly. Never skip there.
++        if (FSR1_Context::g_renderFBO == 0 && secco_shadow_fbo_try_skip(target, draw_fb)) {
++            secco_stat_skip(SECCO_STAT_FBO);
++            return;
++        }
++    }
++
+     if (target == GL_FRAMEBUFFER && draw_fb != framebuffer) {
+-        GLES.glBindFramebuffer(GL_DRAW_FRAMEBUFFER, draw_fb);
+-        GLES.glBindFramebuffer(GL_READ_FRAMEBUFFER, framebuffer);
++        SECCO_RAW_FBO_BIND(GL_DRAW_FRAMEBUFFER, draw_fb);
++        SECCO_RAW_FBO_BIND(GL_READ_FRAMEBUFFER, framebuffer);
++    } else {
++        SECCO_RAW_FBO_BIND(target, draw_fb);
++    }
++    if (FSR1_Context::g_renderFBO != 0) {
++        secco_shadow_fbo_invalidate();
++    } else if (target == GL_FRAMEBUFFER) {
++        secco_shadow_fbo_set(GL_DRAW_FRAMEBUFFER, draw_fb);
++        secco_shadow_fbo_set(GL_READ_FRAMEBUFFER, framebuffer);
+     } else {
+-        GLES.glBindFramebuffer(target, draw_fb);
++        secco_shadow_fbo_set(target, draw_fb);
+     }
+ }
+ // Only the outermost scope on a thread touches the binding.
+@@ -224,14 +243,14 @@ mg_fsr_read_scope_t::mg_fsr_read_scope_t() {
+     counted = true;
+     if (g_fsr_read_depth++ > 0) return; // an outer scope already holds it
+     active = true;
+-    GLES.glBindFramebuffer(GL_READ_FRAMEBUFFER, FSR1_Context::g_renderFBO);
++    SECCO_RAW_FBO_BIND(GL_READ_FRAMEBUFFER, FSR1_Context::g_renderFBO);
+ }
+ mg_fsr_read_scope_t::~mg_fsr_read_scope_t() {
+     if (!counted) return;
+     --g_fsr_read_depth;
+     // Back to the raw surface, which is what the tracked binding of 0 means for
+     // the read target -- glBindFramebuffer never redirects that one.
+-    if (active) GLES.glBindFramebuffer(GL_READ_FRAMEBUFFER, 0);
++    if (active) SECCO_RAW_FBO_BIND(GL_READ_FRAMEBUFFER, 0);
+ }
+ 
+ // Record what is now attached at `attachment`. Only colour attachments are kept:
+diff --git a/MobileGlues-cpp/gl/gl.cpp b/MobileGlues-cpp/gl/gl.cpp
+index 346aa50..60b39cf 100644
+--- a/MobileGlues-cpp/gl/gl.cpp
++++ b/MobileGlues-cpp/gl/gl.cpp
+@@ -5,6 +5,7 @@
+ // SPDX-License-Identifier: LGPL-2.1-only
+ // End of Source File Header
+ 
++#include "../config/secco_opts.h"
+ #include "../includes.h"
+ #include <GL/gl.h>
+ #include <cmath>
+@@ -118,15 +119,15 @@ void InitDepthClearCoreProfile() {
+     GLES.glGenVertexArrays(1, &obj.vao);
+     GLES.glGenBuffers(1, &obj.vbo);
+ 
+-    GLES.glBindVertexArray(obj.vao);
+-    GLES.glBindBuffer(GL_ARRAY_BUFFER, obj.vbo);
++    SECCO_RAW_VAO_BIND(obj.vao);
++    SECCO_RAW_BUFFER_BIND(GL_ARRAY_BUFFER, obj.vbo);
+     GLES.glBufferData(GL_ARRAY_BUFFER, sizeof(kFullScreenTri), kFullScreenTri, GL_STATIC_DRAW);
+ 
+     GLES.glEnableVertexAttribArray(0);
+     GLES.glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 0, nullptr);
+ 
+-    GLES.glBindBuffer(GL_ARRAY_BUFFER, 0);
+-    GLES.glBindVertexArray(0);
++    SECCO_RAW_BUFFER_BIND(GL_ARRAY_BUFFER, 0);
++    SECCO_RAW_VAO_BIND(0);
+ }
+ 
+ void DrawDepthClearTri() {
+@@ -145,9 +146,9 @@ void DrawDepthClearTri() {
+     GLES.glDepthFunc(GL_ALWAYS);
+ 
+     GLES.glUseProgram(obj.program);
+-    GLES.glBindVertexArray(obj.vao);
++    SECCO_RAW_VAO_BIND(obj.vao);
+     GLES.glDrawArrays(GL_TRIANGLES, 0, 3);
+-    GLES.glBindVertexArray(0);
++    SECCO_RAW_VAO_BIND(0);
+     GLES.glUseProgram(0);
+ 
+     GLES.glDepthFunc(prevDepthFunc);
+@@ -159,6 +160,14 @@ void glClear(GLbitfield mask) {
+     LOG();
+     LOG_D("glClear, mask = 0x%x", mask);
+ 
++    if (secco_opt_enabled(SECCO_OPT_CLEAR)) {
++        secco_stat_total(SECCO_STAT_CLEAR);
++        if (mask == 0) {
++            secco_stat_skip(SECCO_STAT_CLEAR);
++            return;
++        }
++    }
++
+     INIT_CHECK_GL_ERROR
+ 
+     CHECK_GL_ERROR_NO_INIT
+diff --git a/MobileGlues-cpp/gl/multidraw.cpp b/MobileGlues-cpp/gl/multidraw.cpp
+index b925887..5717dfd 100644
+--- a/MobileGlues-cpp/gl/multidraw.cpp
++++ b/MobileGlues-cpp/gl/multidraw.cpp
+@@ -5,6 +5,7 @@
+ // SPDX-License-Identifier: LGPL-2.1-only
+ // End of Source File Header
+ 
++#include "../config/secco_opts.h"
+ #include "multidraw.h"
+ #include "../config/settings.h"
+ #include "buffer.h"
+@@ -682,7 +683,7 @@ static bool prepare_indirect_buffer(const GLsizei* counts, GLenum type, const vo
+         g_cmdbufsize = 0;
+         g_indirect_cmds_inited = true;
+     }
+-    GLES.glBindBuffer(GL_DRAW_INDIRECT_BUFFER, g_indirectbuffer);
++    SECCO_RAW_BUFFER_BIND(GL_DRAW_INDIRECT_BUFFER, g_indirectbuffer);
+ 
+     if (g_cmdbufsize < primcount) {
+         size_t sz = g_cmdbufsize > 0 ? static_cast<size_t>(g_cmdbufsize) : 1;
+@@ -705,7 +706,7 @@ static bool prepare_indirect_buffer(const GLsizei* counts, GLenum type, const vo
+             // forces a fresh allocation attempt next time; keeping the stale value
+             // would skip the resize branch forever and make every later map fail.
+             g_cmdbufsize = 0;
+-            GLES.glBindBuffer(GL_DRAW_INDIRECT_BUFFER, prev);
++            SECCO_RAW_BUFFER_BIND(GL_DRAW_INDIRECT_BUFFER, prev);
+             return false;
+         }
+         g_cmdbufsize = static_cast<GLsizei>(sz);
+@@ -810,7 +811,7 @@ void mg_glMultiDrawElementsBaseVertex_drawelements(GLenum mode, GLsizei* counts,
+         if (rebased.size() < static_cast<size_t>(count)) rebased.resize(static_cast<size_t>(count));
+ 
+         if (prevElementBuffer != 0) {
+-            GLES.glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, prevElementBuffer);
++            SECCO_RAW_BUFFER_BIND(GL_ELEMENT_ARRAY_BUFFER, prevElementBuffer);
+             void* srcData =
+                 GLES.glMapBufferRange(GL_ELEMENT_ARRAY_BUFFER, static_cast<GLintptr>(reinterpret_cast<uintptr_t>(indices[i])),
+                                       static_cast<GLsizeiptr>(count) * indexSize, GL_MAP_READ_BIT);
+@@ -820,7 +821,7 @@ void mg_glMultiDrawElementsBaseVertex_drawelements(GLenum mode, GLsizei* counts,
+                 // Let the driver apply the base vertex instead of dropping it.
+                 MD_WARN_ONCE("multidraw drawelements: element buffer is not mappable for reading, "
+                              "using driver base vertex");
+-                GLES.glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, prevElementBuffer);
++                SECCO_RAW_BUFFER_BIND(GL_ELEMENT_ARRAY_BUFFER, prevElementBuffer);
+                 if (GLES.glDrawElementsBaseVertex) {
+                     GLES.glDrawElementsBaseVertex(mode, count, type, indices[i], bv);
+                 } else if (bv == 0) {
+@@ -857,7 +858,7 @@ void mg_glMultiDrawElementsBaseVertex_drawelements(GLenum mode, GLsizei* counts,
+             continue;
+         }
+ 
+-        GLES.glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, g_scratch_ibo);
++        SECCO_RAW_BUFFER_BIND(GL_ELEMENT_ARRAY_BUFFER, g_scratch_ibo);
+         GLES.glBufferData(GL_ELEMENT_ARRAY_BUFFER, static_cast<GLsizeiptr>(count) * sizeof(GLuint), rebased.data(),
+                           GL_STREAM_DRAW);
+         // The rebased stream is 32-bit regardless of the source width.
+@@ -865,7 +866,7 @@ void mg_glMultiDrawElementsBaseVertex_drawelements(GLenum mode, GLsizei* counts,
+     }
+ 
+     if (force_fixed) GLES.glDisable(GL_PRIMITIVE_RESTART_FIXED_INDEX);
+-    GLES.glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, prevElementBuffer);
++    SECCO_RAW_BUFFER_BIND(GL_ELEMENT_ARRAY_BUFFER, prevElementBuffer);
+ 
+     CHECK_GL_ERROR
+ }
+@@ -924,7 +925,7 @@ void mg_glMultiDrawElementsBaseVertex_indirect(GLenum mode, GLsizei* counts, GLe
+         GLES.glDrawElementsIndirect(mode, type, offset);
+     }
+ 
+-    GLES.glBindBuffer(GL_DRAW_INDIRECT_BUFFER, prevIndirectBuffer);
++    SECCO_RAW_BUFFER_BIND(GL_DRAW_INDIRECT_BUFFER, prevIndirectBuffer);
+ 
+     CHECK_GL_ERROR
+ }
+@@ -957,7 +958,7 @@ void mg_glMultiDrawElements_indirect(GLenum mode, const GLsizei* count, GLenum t
+         GLES.glDrawElementsIndirect(mode, type, offset);
+     }
+ 
+-    GLES.glBindBuffer(GL_DRAW_INDIRECT_BUFFER, prevIndirectBuffer);
++    SECCO_RAW_BUFFER_BIND(GL_DRAW_INDIRECT_BUFFER, prevIndirectBuffer);
+     CHECK_GL_ERROR
+ }
+ 
+@@ -994,7 +995,7 @@ void mg_glMultiDrawElementsBaseVertex_multiindirect(GLenum mode, GLsizei* counts
+ 
+     GLES.glMultiDrawElementsIndirectEXT(mode, type, 0, primcount, 0);
+ 
+-    GLES.glBindBuffer(GL_DRAW_INDIRECT_BUFFER, prevIndirectBuffer);
++    SECCO_RAW_BUFFER_BIND(GL_DRAW_INDIRECT_BUFFER, prevIndirectBuffer);
+ 
+     CHECK_GL_ERROR
+ }
+@@ -1023,7 +1024,7 @@ void mg_glMultiDrawElements_multiindirect(GLenum mode, const GLsizei* count, GLe
+ 
+     GLES.glMultiDrawElementsIndirectEXT(mode, type, 0, primcount, 0);
+ 
+-    GLES.glBindBuffer(GL_DRAW_INDIRECT_BUFFER, prevIndirectBuffer);
++    SECCO_RAW_BUFFER_BIND(GL_DRAW_INDIRECT_BUFFER, prevIndirectBuffer);
+ 
+     CHECK_GL_ERROR
+ }
+@@ -1535,7 +1536,7 @@ GLAPI GLAPIENTRY void mg_glMultiDrawElementsBaseVertex_compute(GLenum mode, GLsi
+     // a short allocation makes every invocation return early, nothing is written,
+     // and the draw below would read an uninitialised index buffer.
+     auto upload_ssbo = [](GLuint buf, size_t bytes, const void* data, const char* what) -> bool {
+-        GLES.glBindBuffer(GL_SHADER_STORAGE_BUFFER, buf);
++        SECCO_RAW_BUFFER_BIND(GL_SHADER_STORAGE_BUFFER, buf);
+         GLES.glBufferData(GL_SHADER_STORAGE_BUFFER, static_cast<GLsizeiptr>(bytes), data, GL_DYNAMIC_DRAW);
+         GLint got = 0;
+         GLES.glGetBufferParameteriv(GL_SHADER_STORAGE_BUFFER, GL_BUFFER_SIZE, &got);
+@@ -1550,7 +1551,7 @@ GLAPI GLAPIENTRY void mg_glMultiDrawElementsBaseVertex_compute(GLenum mode, GLsi
+                      "draw command buffer") ||
+         !upload_ssbo(g_prefixsumbuffer, sizeof(GLuint) * static_cast<size_t>(primcount), prefix_sum.data(),
+                      "prefix sum buffer")) {
+-        GLES.glBindBuffer(GL_SHADER_STORAGE_BUFFER, prev_ssbo_binding);
++        SECCO_RAW_BUFFER_BIND(GL_SHADER_STORAGE_BUFFER, prev_ssbo_binding);
+         md_fall_elements_bv(md_backend_t::Compute, mode, counts, type, indices, primcount, basevertex);
+         return;
+     }
+@@ -1559,7 +1560,7 @@ GLAPI GLAPIENTRY void mg_glMultiDrawElementsBaseVertex_compute(GLenum mode, GLsi
+     // draw from racing this dispatch (write-after-read); do not turn this into
+     // glBufferSubData without adding a fence.
+     const size_t output_bytes = sizeof(GLuint) * static_cast<size_t>(total_indices);
+-    GLES.glBindBuffer(GL_SHADER_STORAGE_BUFFER, g_outputibo);
++    SECCO_RAW_BUFFER_BIND(GL_SHADER_STORAGE_BUFFER, g_outputibo);
+     GLES.glBufferData(GL_SHADER_STORAGE_BUFFER, static_cast<GLsizeiptr>(output_bytes), nullptr, GL_DYNAMIC_DRAW);
+ 
+     // Verify by query rather than by glGetError: the output buffer is about to be
+@@ -1567,12 +1568,12 @@ GLAPI GLAPIENTRY void mg_glMultiDrawElementsBaseVertex_compute(GLenum mode, GLsi
+     // was never allocated would render garbage.
+     GLint output_size = 0;
+     GLES.glGetBufferParameteriv(GL_SHADER_STORAGE_BUFFER, GL_BUFFER_SIZE, &output_size);
+-    GLES.glBindBuffer(GL_SHADER_STORAGE_BUFFER, 0);
++    SECCO_RAW_BUFFER_BIND(GL_SHADER_STORAGE_BUFFER, 0);
+ 
+     if (output_size < 0 || static_cast<size_t>(output_size) < output_bytes) {
+         MD_WARN_ONCE("multidraw compute: output buffer allocation failed (wanted %zu bytes, got %d), falling back",
+                      output_bytes, output_size);
+-        GLES.glBindBuffer(GL_SHADER_STORAGE_BUFFER, prev_ssbo_binding);
++        SECCO_RAW_BUFFER_BIND(GL_SHADER_STORAGE_BUFFER, prev_ssbo_binding);
+         md_fall_elements_bv(md_backend_t::Compute, mode, counts, type, indices, primcount, basevertex);
+         return;
+     }
+@@ -1602,7 +1603,7 @@ GLAPI GLAPIENTRY void mg_glMultiDrawElementsBaseVertex_compute(GLenum mode, GLsi
+                 GLES.glBindBufferBase(GL_SHADER_STORAGE_BUFFER, i, static_cast<GLuint>(prev_ssbo_base[i]));
+             }
+         }
+-        GLES.glBindBuffer(GL_SHADER_STORAGE_BUFFER, prev_ssbo_binding);
++        SECCO_RAW_BUFFER_BIND(GL_SHADER_STORAGE_BUFFER, prev_ssbo_binding);
+     };
+ 
+     GLES.glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 0, ibo);
+@@ -1665,11 +1666,11 @@ GLAPI GLAPIENTRY void mg_glMultiDrawElementsBaseVertex_compute(GLenum mode, GLsi
+ 
+     LOG_D("draw")
+     GLES.glUseProgram(static_cast<GLuint>(prev_program));
+-    GLES.glBindBuffer(GL_ARRAY_BUFFER, static_cast<GLuint>(prev_vb));
+-    GLES.glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, g_outputibo);
++    SECCO_RAW_BUFFER_BIND(GL_ARRAY_BUFFER, static_cast<GLuint>(prev_vb));
++    SECCO_RAW_BUFFER_BIND(GL_ELEMENT_ARRAY_BUFFER, g_outputibo);
+     GLES.glDrawElements(mode, static_cast<GLsizei>(total_indices), GL_UNSIGNED_INT, nullptr);
+ 
+-    GLES.glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, ibo);
++    SECCO_RAW_BUFFER_BIND(GL_ELEMENT_ARRAY_BUFFER, ibo);
+ }
+ 
+ void mg_glMultiDrawElements_compute(GLenum mode, const GLsizei* count, GLenum type, const void* const* indices,
+@@ -1788,7 +1789,7 @@ static bool prepare_arrays_indirect_buffer(const GLint* first, const GLsizei* co
+         GLES.glGenBuffers(1, &g_arrays_indirectbuffer);
+         g_arrays_cmdbufsize = 0;
+     }
+-    GLES.glBindBuffer(GL_DRAW_INDIRECT_BUFFER, g_arrays_indirectbuffer);
++    SECCO_RAW_BUFFER_BIND(GL_DRAW_INDIRECT_BUFFER, g_arrays_indirectbuffer);
+ 
+     if (g_arrays_cmdbufsize < drawcount) {
+         size_t sz = g_arrays_cmdbufsize > 0 ? static_cast<size_t>(g_arrays_cmdbufsize) : 1;
+@@ -1804,7 +1805,7 @@ static bool prepare_arrays_indirect_buffer(const GLint* first, const GLsizei* co
+             MD_WARN_ONCE("multidraw arrays: indirect buffer allocation failed (wanted %zu bytes, got %d)", wanted,
+                          real_size);
+             g_arrays_cmdbufsize = 0;
+-            GLES.glBindBuffer(GL_DRAW_INDIRECT_BUFFER, prev);
++            SECCO_RAW_BUFFER_BIND(GL_DRAW_INDIRECT_BUFFER, prev);
+             return false;
+         }
+         g_arrays_cmdbufsize = static_cast<GLsizei>(sz);
+@@ -1815,7 +1816,7 @@ static bool prepare_arrays_indirect_buffer(const GLint* first, const GLsizei* co
+         GL_MAP_WRITE_BIT | GL_MAP_INVALIDATE_BUFFER_BIT));
+     if (!cmds) {
+         MD_WARN_ONCE("multidraw arrays: failed to map the indirect command buffer");
+-        GLES.glBindBuffer(GL_DRAW_INDIRECT_BUFFER, prev);
++        SECCO_RAW_BUFFER_BIND(GL_DRAW_INDIRECT_BUFFER, prev);
+         return false;
+     }
+ 
+@@ -1828,7 +1829,7 @@ static bool prepare_arrays_indirect_buffer(const GLint* first, const GLsizei* co
+ 
+     if (GLES.glUnmapBuffer(GL_DRAW_INDIRECT_BUFFER) == GL_FALSE) {
+         MD_WARN_ONCE("multidraw arrays: indirect command buffer contents lost on unmap");
+-        GLES.glBindBuffer(GL_DRAW_INDIRECT_BUFFER, prev);
++        SECCO_RAW_BUFFER_BIND(GL_DRAW_INDIRECT_BUFFER, prev);
+         return false;
+     }
+     return true;
+@@ -1893,14 +1894,14 @@ void mg_glMultiDrawArrays_multiindirect(GLenum mode, const GLint* first, const G
+         if (err != GL_NO_ERROR) {
+             MD_WARN_ONCE("multidraw arrays: glMultiDrawArraysIndirectEXT failed with 0x%04x, disabling", err);
+             g_arrays_mdi_state = md_probe_state_t::Failed;
+-            GLES.glBindBuffer(GL_DRAW_INDIRECT_BUFFER, prev_indirect);
++            SECCO_RAW_BUFFER_BIND(GL_DRAW_INDIRECT_BUFFER, prev_indirect);
+             md_fall_arrays(md_backend_t::MultiIndirect, mode, first, count, drawcount);
+             return;
+         }
+         g_arrays_mdi_state = md_probe_state_t::Working;
+     }
+ 
+-    GLES.glBindBuffer(GL_DRAW_INDIRECT_BUFFER, prev_indirect);
++    SECCO_RAW_BUFFER_BIND(GL_DRAW_INDIRECT_BUFFER, prev_indirect);
+     CHECK_GL_ERROR
+ }
+ 
+@@ -2155,7 +2156,7 @@ static bool mg_indirect_count(GLenum mode, GLenum type, bool is_elements, const
+             else
+                 GLES.glBindBufferBase(GL_SHADER_STORAGE_BUFFER, i, static_cast<GLuint>(prev_base[i]));
+         }
+-        GLES.glBindBuffer(GL_SHADER_STORAGE_BUFFER, static_cast<GLuint>(prev_ssbo));
++        SECCO_RAW_BUFFER_BIND(GL_SHADER_STORAGE_BUFFER, static_cast<GLuint>(prev_ssbo));
+     };
+ 
+     // Every source command must be inside the bound indirect buffer, and the
+@@ -2167,7 +2168,7 @@ static bool mg_indirect_count(GLenum mode, GLenum type, bool is_elements, const
+                               static_cast<uint64_t>(maxdrawcount - 1) * static_cast<uint64_t>(src_stride) +
+                               static_cast<uint64_t>(cmd_bytes);
+     GLint src_size = 0;
+-    GLES.glBindBuffer(GL_DRAW_INDIRECT_BUFFER, src_bound);
++    SECCO_RAW_BUFFER_BIND(GL_DRAW_INDIRECT_BUFFER, src_bound);
+     GLES.glGetBufferParameteriv(GL_DRAW_INDIRECT_BUFFER, GL_BUFFER_SIZE, &src_size);
+     if (src_size < 0 || src_span > static_cast<uint64_t>(src_size)) {
+         MD_WARN_ONCE("multidraw count: commands run past the end of the indirect buffer (%llu > %d), nothing drawn",
+@@ -2176,11 +2177,11 @@ static bool mg_indirect_count(GLenum mode, GLenum type, bool is_elements, const
+     }
+ 
+     GLint param_size = 0;
+-    GLES.glBindBuffer(GL_SHADER_STORAGE_BUFFER, param_real);
++    SECCO_RAW_BUFFER_BIND(GL_SHADER_STORAGE_BUFFER, param_real);
+     GLES.glGetBufferParameteriv(GL_SHADER_STORAGE_BUFFER, GL_BUFFER_SIZE, &param_size);
+     if (param_size < 0 || static_cast<uint64_t>(drawcount) + 4ull > static_cast<uint64_t>(param_size)) {
+         MD_WARN_ONCE("multidraw count: the draw count lies past the end of the parameter buffer, nothing drawn");
+-        GLES.glBindBuffer(GL_SHADER_STORAGE_BUFFER, static_cast<GLuint>(prev_ssbo));
++        SECCO_RAW_BUFFER_BIND(GL_SHADER_STORAGE_BUFFER, static_cast<GLuint>(prev_ssbo));
+         return false;
+     }
+ 
+@@ -2189,7 +2190,7 @@ static bool mg_indirect_count(GLenum mode, GLenum type, bool is_elements, const
+     const size_t dst_bytes = static_cast<size_t>(maxdrawcount) * static_cast<size_t>(cmd_bytes);
+     if (dst_bytes > static_cast<size_t>(std::numeric_limits<GLint>::max())) {
+         MD_WARN_ONCE("multidraw count: %zu bytes of commands is too large, nothing drawn", dst_bytes);
+-        GLES.glBindBuffer(GL_SHADER_STORAGE_BUFFER, static_cast<GLuint>(prev_ssbo));
++        SECCO_RAW_BUFFER_BIND(GL_SHADER_STORAGE_BUFFER, static_cast<GLuint>(prev_ssbo));
+         return false;
+     }
+ 
+@@ -2198,16 +2199,16 @@ static bool mg_indirect_count(GLenum mode, GLenum type, bool is_elements, const
+     // buffer, from racing this dispatch's writes -- the same invariant the index
+     // fusion path relies on. Do not turn this into a size check plus reuse
+     // without adding a fence.
+-    GLES.glBindBuffer(GL_SHADER_STORAGE_BUFFER, g_count_scratch);
++    SECCO_RAW_BUFFER_BIND(GL_SHADER_STORAGE_BUFFER, g_count_scratch);
+     GLES.glBufferData(GL_SHADER_STORAGE_BUFFER, static_cast<GLsizeiptr>(dst_bytes), nullptr, GL_DYNAMIC_DRAW);
+     GLint got = 0;
+     GLES.glGetBufferParameteriv(GL_SHADER_STORAGE_BUFFER, GL_BUFFER_SIZE, &got);
+     if (got < 0 || static_cast<size_t>(got) < dst_bytes) {
+         MD_WARN_ONCE("multidraw count: scratch allocation failed (wanted %zu bytes, got %d)", dst_bytes, got);
+-        GLES.glBindBuffer(GL_SHADER_STORAGE_BUFFER, static_cast<GLuint>(prev_ssbo));
++        SECCO_RAW_BUFFER_BIND(GL_SHADER_STORAGE_BUFFER, static_cast<GLuint>(prev_ssbo));
+         return false;
+     }
+-    GLES.glBindBuffer(GL_SHADER_STORAGE_BUFFER, static_cast<GLuint>(prev_ssbo));
++    SECCO_RAW_BUFFER_BIND(GL_SHADER_STORAGE_BUFFER, static_cast<GLuint>(prev_ssbo));
+ 
+     GLES.glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 0, src_bound);
+     GLES.glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 1, param_real);
+@@ -2236,7 +2237,7 @@ static bool mg_indirect_count(GLenum mode, GLenum type, bool is_elements, const
+     GLES.glUseProgram(static_cast<GLuint>(prev_program));
+ 
+     prepareForDraw();
+-    GLES.glBindBuffer(GL_DRAW_INDIRECT_BUFFER, g_count_scratch);
++    SECCO_RAW_BUFFER_BIND(GL_DRAW_INDIRECT_BUFFER, g_count_scratch);
+ 
+     const bool have_mdi = g_gles_caps.GL_EXT_multi_draw_indirect &&
+                           (is_elements ? GLES.glMultiDrawElementsIndirectEXT != nullptr
+@@ -2258,11 +2259,11 @@ static bool mg_indirect_count(GLenum mode, GLenum type, bool is_elements, const
+         }
+     } else {
+         MD_WARN_ONCE("multidraw count: no indirect draw entry point, nothing drawn");
+-        GLES.glBindBuffer(GL_DRAW_INDIRECT_BUFFER, prev_indirect);
++        SECCO_RAW_BUFFER_BIND(GL_DRAW_INDIRECT_BUFFER, prev_indirect);
+         return false;
+     }
+ 
+-    GLES.glBindBuffer(GL_DRAW_INDIRECT_BUFFER, prev_indirect);
++    SECCO_RAW_BUFFER_BIND(GL_DRAW_INDIRECT_BUFFER, prev_indirect);
+     return true;
+ }
+ 
+diff --git a/MobileGlues-cpp/gl/program.cpp b/MobileGlues-cpp/gl/program.cpp
+index ec931eb..627c734 100644
+--- a/MobileGlues-cpp/gl/program.cpp
++++ b/MobileGlues-cpp/gl/program.cpp
+@@ -243,8 +243,11 @@ static void apply_uniform_defaults(GLuint program) {
+ }
+ 
+ static UnorderedMap<unsigned, GLuint> DefaultFSMap; // essl version <-> shader id
++void mg_secco_uniform_cache_reset(void);
++
+ void glLinkProgram(GLuint program) {
+     LOG()
++    mg_secco_uniform_cache_reset();
+ 
+     LOG_D("glLinkProgram(%d)", program)
+     if (!shaderInfo.converted.empty() && shaderInfo.frag_data_changed) {
+@@ -319,6 +322,7 @@ void glGetProgramiv(GLuint program, GLenum pname, GLint* params) {
+ }
+ 
+ void glUseProgram(GLuint program) {
++    // Secco: program uniform state is owner-side; cache is keyed by program id.
+     LOG()
+     LOG_D("glUseProgram(%d)", program)
+     if (program != gl_state->current_program) {
+diff --git a/MobileGlues-cpp/gl/restart.cpp b/MobileGlues-cpp/gl/restart.cpp
+index ee45bb4..257a815 100644
+--- a/MobileGlues-cpp/gl/restart.cpp
++++ b/MobileGlues-cpp/gl/restart.cpp
+@@ -5,6 +5,7 @@
+ // SPDX-License-Identifier: LGPL-2.1-only
+ // End of Source File Header
+ 
++#include "../config/secco_opts.h"
+ #include "restart.h"
+ #include "buffer.h"
+ #include "enable.h"
+@@ -154,7 +155,7 @@ bool mg_draw_elements_restart(GLenum mode, GLsizei count, GLenum type, const voi
+     if (rewritten.size() < static_cast<size_t>(count)) rewritten.resize(static_cast<size_t>(count));
+ 
+     if (prev_ibo != 0) {
+-        GLES.glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, prev_ibo);
++        SECCO_RAW_BUFFER_BIND(GL_ELEMENT_ARRAY_BUFFER, prev_ibo);
+         void* src = GLES.glMapBufferRange(GL_ELEMENT_ARRAY_BUFFER,
+                                           static_cast<GLintptr>(reinterpret_cast<uintptr_t>(indices)),
+                                           static_cast<GLsizeiptr>(count) * isize, GL_MAP_READ_BIT);
+@@ -174,7 +175,7 @@ bool mg_draw_elements_restart(GLenum mode, GLsizei count, GLenum type, const voi
+ 
+     restart_check_context();
+     if (!g_restart_ibo) GLES.glGenBuffers(1, &g_restart_ibo);
+-    GLES.glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, g_restart_ibo);
++    SECCO_RAW_BUFFER_BIND(GL_ELEMENT_ARRAY_BUFFER, g_restart_ibo);
+     GLES.glBufferData(GL_ELEMENT_ARRAY_BUFFER, static_cast<GLsizeiptr>(count) * sizeof(GLuint), rewritten.data(),
+                       GL_STREAM_DRAW);
+ 
+@@ -192,6 +193,6 @@ bool mg_draw_elements_restart(GLenum mode, GLsizei count, GLenum type, const voi
+     }
+ 
+     if (!had_fixed) GLES.glDisable(GL_PRIMITIVE_RESTART_FIXED_INDEX);
+-    GLES.glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, prev_ibo);
++    SECCO_RAW_BUFFER_BIND(GL_ELEMENT_ARRAY_BUFFER, prev_ibo);
+     return true;
+ }
+diff --git a/MobileGlues-cpp/gl/texture.cpp b/MobileGlues-cpp/gl/texture.cpp
+index f4dd2f7..70028ec 100644
+--- a/MobileGlues-cpp/gl/texture.cpp
++++ b/MobileGlues-cpp/gl/texture.cpp
+@@ -1,3 +1,4 @@
++#include "../config/secco_opts.h"
+ // MobileGlues - gl/texture.cpp
+ // Copyright (c) 2025-2026 MobileGL-Dev
+ // Licensed under the GNU Lesser General Public License v2.1:
+@@ -1465,6 +1466,15 @@ void glTexSubImage2D(GLenum target, GLint level, GLint xoffset, GLint yoffset, G
+           glEnumToString(target), level, xoffset, yoffset, width, height, glEnumToString(format), glEnumToString(type),
+           pixels)
+ 
++    if (secco_opt_enabled(SECCO_OPT_TEXSUB)) {
++        secco_stat_total(SECCO_STAT_TEXSUB);
++        if (width == 0 || height == 0) {
++            secco_stat_skip(SECCO_STAT_TEXSUB);
++            CHECK_GL_ERROR
++            return;
++        }
++    }
++
+     // A sub-upload must convert its data like any other transfer. The previous
+     // code set a texture swizzle here instead -- sampling state, permanently
+     // changed as a side effect of an upload, wrong the moment the application
+diff --git a/MobileGlues-cpp/gl/transfer.cpp b/MobileGlues-cpp/gl/transfer.cpp
+index 36f82d9..fd4c3d1 100644
+--- a/MobileGlues-cpp/gl/transfer.cpp
++++ b/MobileGlues-cpp/gl/transfer.cpp
+@@ -5,6 +5,7 @@
+ // SPDX-License-Identifier: LGPL-2.1-only
+ // End of Source File Header
+ 
++#include "../config/secco_opts.h"
+ #include "transfer.h"
+ #include "buffer.h"
+ #include "log.h"
+@@ -364,13 +365,13 @@ mg_upload_fix_t::mg_upload_fix_t(GLsizei width, GLsizei height, GLsizei depth, G
+                 GLES.glDeleteBuffers != nullptr && GLES.glBufferData != nullptr) {
+                 GLES.glGetIntegerv(GL_COPY_WRITE_BUFFER_BINDING, &prev_copy_write_);
+                 GLES.glGenBuffers(1, &copy_scratch_);
+-                GLES.glBindBuffer(GL_COPY_WRITE_BUFFER, copy_scratch_);
++                SECCO_RAW_BUFFER_BIND(GL_COPY_WRITE_BUFFER, copy_scratch_);
+                 GLES.glBufferData(GL_COPY_WRITE_BUFFER, static_cast<GLsizeiptr>(span), nullptr, GL_STREAM_READ);
+                 GLES.glCopyBufferSubData(GL_PIXEL_UNPACK_BUFFER, GL_COPY_WRITE_BUFFER, pbo_off, 0,
+                                          static_cast<GLsizeiptr>(span));
+                 mapped = GLES.glMapBufferRange(GL_COPY_WRITE_BUFFER, 0, static_cast<GLsizeiptr>(span), GL_MAP_READ_BIT);
+                 if (!mapped) {
+-                    GLES.glBindBuffer(GL_COPY_WRITE_BUFFER, static_cast<GLuint>(prev_copy_write_));
++                    SECCO_RAW_BUFFER_BIND(GL_COPY_WRITE_BUFFER, static_cast<GLuint>(prev_copy_write_));
+                     GLES.glDeleteBuffers(1, &copy_scratch_);
+                     copy_scratch_ = 0;
+                 }
+@@ -383,7 +384,7 @@ mg_upload_fix_t::mg_upload_fix_t(GLsizei width, GLsizei height, GLsizei depth, G
+             TR_WARN_ONCE("pixel transfer: unpack buffer %d is readable neither by mapping nor by copy, "
+                          "upload dropped",
+                          prev_pbo_);
+-            GLES.glBindBuffer(GL_PIXEL_UNPACK_BUFFER, 0);
++            SECCO_RAW_BUFFER_BIND(GL_PIXEL_UNPACK_BUFFER, 0);
+             pbo_unbound_ = true;
+             pixels = nullptr;
+             dropped_ = true;
+@@ -472,13 +473,13 @@ void mg_upload_fix_t::release_source(void* mapped) {
+     if (!mapped) return;
+     if (copy_scratch_ != 0) {
+         GLES.glUnmapBuffer(GL_COPY_WRITE_BUFFER);
+-        GLES.glBindBuffer(GL_COPY_WRITE_BUFFER, static_cast<GLuint>(prev_copy_write_));
++        SECCO_RAW_BUFFER_BIND(GL_COPY_WRITE_BUFFER, static_cast<GLuint>(prev_copy_write_));
+         GLES.glDeleteBuffers(1, &copy_scratch_);
+         copy_scratch_ = 0;
+     } else {
+         GLES.glUnmapBuffer(GL_PIXEL_UNPACK_BUFFER);
+     }
+-    GLES.glBindBuffer(GL_PIXEL_UNPACK_BUFFER, 0);
++    SECCO_RAW_BUFFER_BIND(GL_PIXEL_UNPACK_BUFFER, 0);
+     pbo_unbound_ = true;
+ }
+ 
+@@ -492,7 +493,7 @@ mg_upload_fix_t::~mg_upload_fix_t() {
+         GLES.glPixelStorei(GL_UNPACK_SKIP_IMAGES, prev_skip_img_);
+     }
+     if (pbo_unbound_) {
+-        GLES.glBindBuffer(GL_PIXEL_UNPACK_BUFFER, static_cast<GLuint>(prev_pbo_));
++        SECCO_RAW_BUFFER_BIND(GL_PIXEL_UNPACK_BUFFER, static_cast<GLuint>(prev_pbo_));
+     }
+     // The driver has consumed pixels by now, so the scratch that fed it can go
+     // back if this transfer was the one that made it enormous.
+@@ -658,7 +659,7 @@ bool mg_transfer_readback(GLint x, GLint y, GLsizei width, GLsizei height, GLenu
+ 
+     // Read tight RGBA into scratch, with the pack state and PBO out of the way.
+     scratch().resize(static_cast<size_t>(width) * static_cast<size_t>(height) * 4);
+-    if (pbo != 0) GLES.glBindBuffer(GL_PIXEL_PACK_BUFFER, 0);
++    if (pbo != 0) SECCO_RAW_BUFFER_BIND(GL_PIXEL_PACK_BUFFER, 0);
+     GLES.glPixelStorei(GL_PACK_ALIGNMENT, 1);
+     GLES.glPixelStorei(GL_PACK_ROW_LENGTH, 0);
+     GLES.glPixelStorei(GL_PACK_SKIP_ROWS, 0);
+@@ -679,7 +680,7 @@ bool mg_transfer_readback(GLint x, GLint y, GLsizei width, GLsizei height, GLenu
+         // driver rejects it and leaves the destination as the application left it.
+         TR_WARN_ONCE("pixel transfer: RGBA readback failed with 0x%04x, leaving %s + %s to the driver", read_err,
+                      glEnumToString(format), glEnumToString(type));
+-        if (pbo != 0) GLES.glBindBuffer(GL_PIXEL_PACK_BUFFER, static_cast<GLuint>(pbo));
++        if (pbo != 0) SECCO_RAW_BUFFER_BIND(GL_PIXEL_PACK_BUFFER, static_cast<GLuint>(pbo));
+         return false;
+     }
+ 
+@@ -697,7 +698,7 @@ bool mg_transfer_readback(GLint x, GLint y, GLsizei width, GLsizei height, GLenu
+     bool via_subdata = false;
+     std::vector<uint8_t> row_buf;
+     if (pbo != 0) {
+-        GLES.glBindBuffer(GL_PIXEL_PACK_BUFFER, static_cast<GLuint>(pbo));
++        SECCO_RAW_BUFFER_BIND(GL_PIXEL_PACK_BUFFER, static_cast<GLuint>(pbo));
+         mapped = GLES.glMapBufferRange(GL_PIXEL_PACK_BUFFER, pbo_offset, static_cast<GLsizeiptr>(span),
+                                        GL_MAP_WRITE_BIT);
+         if (!mapped) {
+diff --git a/MobileGlues-cpp/includes.h b/MobileGlues-cpp/includes.h
+index b627c45..33adc9d 100644
+--- a/MobileGlues-cpp/includes.h
++++ b/MobileGlues-cpp/includes.h
+@@ -8,7 +8,7 @@
+ #ifndef MOBILEGLUES_INCLUDES_H
+ #define MOBILEGLUES_INCLUDES_H
+ 
+-#define RENDERERNAME "MobileGlues"
++#define RENDERERNAME "SeccoGlues"
+ #ifdef __ANDROID__
+ #include <android/log.h>
+ #endif
+diff --git a/MobileGlues-cpp/main.cpp b/MobileGlues-cpp/main.cpp
+index c2b9b25..f770163 100644
+--- a/MobileGlues-cpp/main.cpp
++++ b/MobileGlues-cpp/main.cpp
+@@ -7,6 +7,7 @@
+ 
+ #include "config/settings.h"
+ #include "config/stats.h"
++#include "config/secco_opts.h"
+ #include "egl/egl.h"
+ #include "egl/loader.h"
+ #include "gl/envvars.h"
+@@ -55,6 +56,7 @@ void init_perfetto() {
+ 
+ void proc_init() {
+     init_config();
++    secco_opts_init();
+ 
+     clear_log();
+     start_log();
+@@ -63,6 +65,7 @@ void proc_init() {
+     show_license();
+ 
+     init_settings();
++    secco_opts_log();
+ 
+     load_libs();
+     init_target_egl();
