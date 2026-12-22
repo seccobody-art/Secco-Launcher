@@ -30,7 +30,8 @@ class RendererConfigSession(
     private val rendererId: String,
     spec: RendererConfigSpec,
     private val localStore: RendererConfigStore,
-    private val globalStore: RendererConfigStore = GlobalRendererConfigStore
+    private val globalStore: RendererConfigStore = GlobalRendererConfigStore,
+    private val onValueChanged: ((ConfigEntryState, ConfigScalar, List<ConfigEntryState>) -> Unit)? = null
 ) {
     init {
         localStore.removeStaleEntries(rendererId, spec)
@@ -39,9 +40,11 @@ class RendererConfigSession(
 
     val states: List<ConfigEntryState> = mutableListOf<ConfigEntryState>().also { states ->
         spec.entries.forEach { entry ->
-            states += ConfigEntryState(rendererId, entry, localStore, globalStore) {
-                states.associate { it.entry.id to it.value }
-            }
+            states += ConfigEntryState(
+                rendererId, entry, localStore, globalStore,
+                inheritedValues = { states.associate { it.entry.id to it.value } },
+                onValueChanged = onValueChanged?.let { callback -> { state, value -> callback(state, value, states) } }
+            )
         }
     }
 
@@ -61,7 +64,8 @@ class ConfigEntryState(
     val entry: ConfigEntry,
     private val localStore: RendererConfigStore,
     private val globalStore: RendererConfigStore,
-    private val inheritedValues: () -> Map<String, ConfigScalar> = { emptyMap() }
+    private val inheritedValues: () -> Map<String, ConfigScalar> = { emptyMap() },
+    private val onValueChanged: ((ConfigEntryState, ConfigScalar) -> Unit)? = null
 ) {
     var value by mutableStateOf(entry.defaultValue)
         private set
@@ -79,6 +83,7 @@ class ConfigEntryState(
         localStore.putValue(rendererId, entry.id, coerced)
         value = coerced
         updateOverride()
+        onValueChanged?.invoke(this, coerced)
     }
 
     fun saveEnabled(newValue: Boolean) {
@@ -94,6 +99,7 @@ class ConfigEntryState(
     fun reset() {
         localStore.removeEntry(rendererId, entry.id)
         reload()
+        onValueChanged?.invoke(this, value)
     }
 
     fun reload() {
