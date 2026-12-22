@@ -108,6 +108,10 @@ sealed interface NormalNavKey : TitledNavKey {
         @Serializable data object SeccoPerformance : Settings {
             @Contextual override val title: AndroidStringText = androidText(R.string.secco_performance_title)
         }
+        /** Secco GPU telemetry page */
+        @Serializable data object SeccoTelemetry : Settings {
+            @Contextual override val title: AndroidStringText = androidText(R.string.secco_telemetry_title)
+        }
     }
 
     /** 版本详细设置嵌套子屏幕 */
@@ -142,7 +146,7 @@ sealed interface NormalNavKey : TitledNavKey {
         }
         /** 光影包管理屏幕 */
         @Serializable data object ShadersManager : Versions {
-            @Contextual override var title: AndroidStringText = androidText(R.string.shader_pack_manage)
+            @Contextual override var title: AndroidStringText = androidText(R.string.shader_manager_title)
         }
         /** Datapack manager screen */
         @Serializable data object DatapacksManager : Versions {

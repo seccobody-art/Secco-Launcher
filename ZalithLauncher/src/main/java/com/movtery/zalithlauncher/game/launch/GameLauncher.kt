@@ -48,6 +48,8 @@ import com.movtery.zalithlauncher.game.renderer.getSfpewLibraryPath
 import com.movtery.zalithlauncher.game.renderer.isSfpewEnabledFor
 import com.movtery.zalithlauncher.game.renderer.prepareRendererLaunchConfig
 import com.movtery.zalithlauncher.game.support.touch_controller.ControllerProxy
+import com.movtery.zalithlauncher.game.secco.RendererRecovery
+import com.movtery.zalithlauncher.game.renderer.renderers.SeccoRenderer
 import com.movtery.zalithlauncher.game.version.installed.Version
 import com.movtery.zalithlauncher.game.version.installed.VersionInfoParser
 import com.movtery.zalithlauncher.game.versioninfo.models.GameManifest
@@ -107,6 +109,7 @@ class GameLauncher(
         if (!Renderers.isCurrentRendererValid()) {
             Renderers.setCurrentRenderer(version.getRenderer())
         }
+        RendererRecovery.recordLaunch(Renderers.getCurrentRenderer().getUniqueIdentifier())
         configuredRenderer = withContext(Dispatchers.IO) {
             (Renderers.getCurrentRenderer() as? ConfigurableRenderer)?.let { renderer ->
                 prepareRendererLaunchConfig(renderer, version)
@@ -271,13 +274,65 @@ class GameLauncher(
 
         tryStartTouchProxy()
 
-        return launchJvm(
-            context = activity,
-            jvmArgs = launchArgs,
-            userHome = version.getGameHome(),
-            userArgs = customArgs,
-            screenSize = screenSize
-        )
+        val exitCode = try {
+            launchJvm(
+                context = activity,
+                jvmArgs = launchArgs,
+                userHome = version.getGameHome(),
+                userArgs = customArgs,
+                screenSize = screenSize
+            )
+        } catch (e: Exception) {
+            RendererRecovery.recordFailure(Renderers.getCurrentRenderer().getUniqueIdentifier())
+            val failedId = Renderers.getCurrentRenderer().getUniqueIdentifier()
+            val fallback = RendererRecovery.fallbackRendererId(
+                failedId,
+                Renderers.getRenderers(),
+                getDetectedVersion()
+            )
+            if (RendererRecovery.crashCount() >= 3) {
+                if (fallback != null && fallback != failedId) {
+                    Renderers.setCurrentRenderer(fallback)
+                    com.movtery.zalithlauncher.setting.AllSettings.renderer.save(fallback)
+                    version.getVersionConfig().renderer = fallback
+                    version.getVersionConfig().save()
+                    RendererRecovery.requestSafeMode()
+                } else {
+                    activity.runOnUiThread {
+                        Toast.makeText(activity, "Renderer fallback failed; safe mode recommended", Toast.LENGTH_SHORT).show()
+                    }
+                    RendererRecovery.requestSafeMode()
+                }
+            }
+            throw e
+        }
+        if (exitCode != 0) {
+            RendererRecovery.recordFailure(Renderers.getCurrentRenderer().getUniqueIdentifier())
+            val failedId = Renderers.getCurrentRenderer().getUniqueIdentifier()
+            val fallback = RendererRecovery.fallbackRendererId(
+                failedId,
+                Renderers.getRenderers(),
+                getDetectedVersion()
+            )
+            if (RendererRecovery.crashCount() >= 3) {
+                if (fallback != null && fallback != failedId) {
+                    Renderers.setCurrentRenderer(fallback)
+                    com.movtery.zalithlauncher.setting.AllSettings.renderer.save(fallback)
+                    version.getVersionConfig().renderer = fallback
+                    version.getVersionConfig().save()
+                    RendererRecovery.requestSafeMode()
+                } else {
+                    activity.runOnUiThread {
+                        Toast.makeText(activity, "Renderer fallback failed; safe mode recommended", Toast.LENGTH_SHORT).show()
+                    }
+                    RendererRecovery.requestSafeMode()
+                }
+            }
+        } else {
+            // Successful launch: clear failure state.
+            RendererRecovery.clearFailure()
+        }
+        return exitCode
     }
 
     override fun getRuntimeLibraryPath(): String {

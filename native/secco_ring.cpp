@@ -74,10 +74,18 @@ bool driver_persistent_capable() {
            GLES.glMapBufferRange != nullptr;
 }
 
+// The ring may only reuse a slice after its fence has signalled. Without the
+// fence entry points there is no way to prove the GPU is done with a slice, so
+// the ring stays off and every upload uses the legacy path.
+bool driver_sync_capable() {
+    return GLES.glFenceSync != nullptr && GLES.glClientWaitSync != nullptr && GLES.glDeleteSync != nullptr;
+}
+
 int wanted_mode() {
     const bool persist = secco_opt_enabled(SECCO_OPT_PERSIST);
     const bool arena = secco_opt_enabled(SECCO_OPT_ARENA);
     if (!persist && !arena) return 0;
+    if (!driver_sync_capable()) return 0;
     if (persist && driver_persistent_capable()) return 2;
     if (arena) return 1;
     // Persistent requested, driver cannot do it, arena not enabled: legacy.
@@ -105,8 +113,22 @@ bool init_ring(int mode) {
         if (mapped) {
             persistent = true;
         } else {
+            // The buffer may already hold immutable storage from the call above.
+            // glBufferData/glBufferSubData are not valid on that object, so drop
+            // it and build a fresh mutable buffer for the arena fallback.
             LOG_W_FORCE("secco-ring: persistent map failed, using arena with sub-upload");
-            mode = 1;
+            GLES.glDeleteBuffers(1, &buf);
+            buf = 0;
+            if (!secco_opt_enabled(SECCO_OPT_ARENA)) {
+                SECCO_RAW_BUFFER_BIND(GL_COPY_WRITE_BUFFER, static_cast<GLuint>(prev));
+                return false;
+            }
+            GLES.glGenBuffers(1, &buf);
+            if (!buf) {
+                SECCO_RAW_BUFFER_BIND(GL_COPY_WRITE_BUFFER, static_cast<GLuint>(prev));
+                return false;
+            }
+            SECCO_RAW_BUFFER_BIND(GL_COPY_WRITE_BUFFER, buf);
         }
     }
     if (!persistent) {
@@ -137,7 +159,8 @@ bool init_ring(int mode) {
 }
 
 bool fence_signalled(GLsync fence) {
-    if (!fence || !GLES.glClientWaitSync) return true;
+    // A missing fence is never treated as signalled: reuse would be unsafe.
+    if (!fence || !GLES.glClientWaitSync) return false;
     const GLenum r = GLES.glClientWaitSync(fence, 0, 0);
     return r == GL_ALREADY_SIGNALED || r == GL_CONDITION_SATISFIED;
 }
@@ -188,25 +211,35 @@ extern "C" int secco_ring_upload(size_t bytes, size_t alignment, const void* dat
         }
     }
 
-    if (alignment < 1) alignment = 1;
+    if (alignment == 0) alignment = 1;
+    // The mask below needs a power of two and no larger than the slice.
+    if ((alignment & (alignment - 1)) != 0 || alignment > kSliceBytes) return 0;
     const size_t align = alignment;
     slice_t& cur = t_ring.slices[t_ring.current];
     size_t start = (cur.used + align - 1) & ~(align - 1);
-    if (start + bytes > kSliceBytes) {
+    if (start > kSliceBytes || bytes > kSliceBytes - start) {
         // Leave this slice: record a fence so the GPU's use of it can be tracked,
         // then advance to the next slice. Never wait: if the next slice is still
         // in flight, the caller uses the legacy path for this upload.
-        if (cur.used > 0 && GLES.glFenceSync) {
-            if (cur.fence && GLES.glDeleteSync) GLES.glDeleteSync(cur.fence);
+        //
+        // Keep an already recorded fence: every command that reads this slice was
+        // submitted before that fence, so it still covers them. A failed fence
+        // creation keeps the slice from being left, so it can never be reused
+        // without a fence.
+        if (cur.used > 0 && cur.fence == nullptr) {
             cur.fence = GLES.glFenceSync(GL_SYNC_GPU_COMMANDS_COMPLETE, 0);
+            if (cur.fence == nullptr) {
+                g_fallbacks.fetch_add(1, std::memory_order_relaxed);
+                return 0;
+            }
         }
         const int next = (t_ring.current + 1) % kSlices;
         slice_t& ns = t_ring.slices[next];
-        if (ns.used > 0 && ns.fence && !fence_signalled(ns.fence)) {
+        if (ns.used > 0 && !fence_signalled(ns.fence)) {
             g_fallbacks.fetch_add(1, std::memory_order_relaxed);
             return 0;
         }
-        if (ns.fence && GLES.glDeleteSync) {
+        if (ns.fence) {
             GLES.glDeleteSync(ns.fence);
             ns.fence = nullptr;
         }

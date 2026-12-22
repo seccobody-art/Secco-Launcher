@@ -142,6 +142,20 @@ fun PerformanceModeDialog(
                             color = MaterialTheme.colorScheme.error
                         )
                     }
+                    if (r.backgroundRestricted) {
+                        Text(
+                            text = stringResource(R.string.secco_bg_restricted_warning),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
+                    if (r.powerSaveMode) {
+                        Text(
+                            text = stringResource(R.string.secco_power_save_warning),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
                     Text(
                         text = stringResource(R.string.performance_mode_tier, tierName(plan.tier)),
                         style = MaterialTheme.typography.titleSmall

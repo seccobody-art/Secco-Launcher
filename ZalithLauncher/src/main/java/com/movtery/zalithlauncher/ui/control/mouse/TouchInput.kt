@@ -233,9 +233,8 @@ fun TouchpadLayout(
                         try {
                             while (true) {
                                 val event = awaitPointerEvent()
-                                event.changes
-                                    .filter { it.changedToDown() }
-                                    .forEach { change ->
+                                event.changes.forEach { change ->
+                                    if (change.changedToDown()) {
                                         if (change.type != PointerType.Touch) {
                                             return@forEach
                                         }
@@ -323,17 +322,18 @@ fun TouchpadLayout(
                                             }
                                         }
                                     }
+                                    }
 
                                 //处理双指滑动滚动手势的移动，取双指位移的平均值，
                                 //滑动距离累计满一次阈值时，发送一次滚轮滚动事件
                                 if (scrollGestureActive) {
                                     var deltaSum = Offset.Zero
-                                    event.changes
-                                        .filter { it.id in scrollGesturePointers && it.positionChanged() && !it.isConsumed }
-                                        .forEach { change ->
+                                    event.changes.forEach { change ->
+                                        if (change.id in scrollGesturePointers && change.positionChanged() && !change.isConsumed) {
                                             deltaSum += change.positionChange()
                                             change.consume()
                                         }
+                                    }
 
                                     if (deltaSum != Offset.Zero) {
                                         val scaled = deltaSum / scrollGesturePointers.size.coerceAtLeast(1).toFloat()
@@ -406,9 +406,8 @@ fun TouchpadLayout(
                                 }
 
                                 //处理 moveOnly 指针的移动
-                                event.changes
-                                    .filter { moveOnlyPointers.contains(it.id) && it.positionChanged() && !it.isConsumed }
-                                    .forEach { moveChange ->
+                                event.changes.forEach { moveChange ->
+                                    if (moveOnlyPointers.contains(moveChange.id) && moveChange.positionChanged() && !moveChange.isConsumed) {
                                         val pointerId = moveChange.id
                                         val dragState = dragStates[pointerId]
                                         if (dragState != null) {
@@ -418,11 +417,11 @@ fun TouchpadLayout(
                                             moveChange.consume()
                                         }
                                     }
+                                }
 
                                 //释放
-                                event.changes
-                                    .filter { it.changedToUpIgnoreConsumed() }
-                                    .forEach { change ->
+                                                                 event.changes.forEach { change ->
+                                    if (change.changedToUpIgnoreConsumed()) {
                                         val pointerId = change.id
                                         //是否被父级标记为仅处理滑动
                                         val isMoveOnly = isMoveOnlyPointer(pointerId)
@@ -467,9 +466,10 @@ fun TouchpadLayout(
                                             occupiedPointers.remove(pointerId)
                                             onReleasePointer(pointerId)
                                         }
-                                    }
+                                                                             }
+                                         }
 
-                                if (!event.changes.any { it.pressed }) {
+                                 if (!event.changes.any { it.pressed }) {
                                     resetTouchState()
                                 }
                             }

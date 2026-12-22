@@ -28,6 +28,7 @@ import com.movtery.zalithlauncher.utils.printLauncherInfo
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -55,7 +56,7 @@ object Logger : CoroutineScope {
      */
     private lateinit var PROCESS_TAG: String
     private val isInitialized = AtomicBoolean(false)
-    private val channel = Channel<LogMessage>(Channel.UNLIMITED)
+    private val channel = Channel<LogMessage>(capacity = 1024, onBufferOverflow = BufferOverflow.DROP_OLDEST)
 
     private val logRetentionDays: Int
         get() = AllSettings.launcherLogRetentionDays.getValue()
@@ -181,12 +182,16 @@ object Logger : CoroutineScope {
         }
     }
 
+    private val timeFormat = ThreadLocal.withInitial { SimpleDateFormat("HH:mm:ss.SSS", Locale.US) }
+
     private fun formatMessage(message: LogMessage): String {
-        val time = SimpleDateFormat("HH:mm:ss.SSS", Locale.US).format(message.time)
+        val time = timeFormat.get().format(message.time)
         return buildString {
-            append("[$time] [")
+            append('[')
+            append(time)
+            append("] [")
             append(message.tag)
-            append("/")
+            append('/')
             append(message.level.name)
             append("] ")
             append(message.message)

@@ -6,10 +6,11 @@
 #   - CMake 3.22+
 #
 # Usage:
-#   ./build_seccoglues.sh [arm64-v8a|armeabi-v7a|x86|x86_64|all]
+#   ./build_seccoglues.sh [arm64-v8a|armeabi-v7a|x86|x86_64|all] [Release|Debug]
 #
-# Output: libseccoglues.so for each ABI, to be copied into
+# Output: libseccoglues.so for each ABI, copied into
 #   ZalithLauncher/src/main/jniLibs/<abi>/
+# Release debug symbols are kept in build/native-debug-symbols/<abi>/.
 #
 # The source tree is a fork of MobileGlues (https://github.com/MobileGL-Dev/MobileGlues),
 # LGPL-2.1. The fork applies the Secco optimization patch (see SECCO_RENDERER.md).
@@ -17,6 +18,7 @@
 set -euo pipefail
 
 ABI="${1:-all}"
+BUILD_TYPE="${2:-Release}"
 NDK="${ANDROID_NDK_HOME:-}"
 if [ -z "$NDK" ] || [ ! -f "$NDK/source.properties" ]; then
     echo "ANDROID_NDK_HOME must point to an Android NDK 27.x install" >&2
@@ -37,20 +39,19 @@ build_one() {
     "$CMAKE" -S "$SRC_DIR" -B "$SRC_DIR/$out" \
         -DCMAKE_TOOLCHAIN_FILE="$NDK/build/cmake/android.toolchain.cmake" \
         -DANDROID_ABI="$abi" -DANDROID_PLATFORM=android-21 \
-        -DANDROID_STL=c++_static -DCMAKE_BUILD_TYPE=Release
+        -DANDROID_STL=c++_static -DCMAKE_BUILD_TYPE="$BUILD_TYPE"
     "$CMAKE" --build "$SRC_DIR/$out" --target seccoglues -j2
-    # Strip debug info so the shipped .so is ~6 MB instead of ~57 MB.
-    for STRIP in \
-        "$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip" \
-        "$(command -v llvm-strip 2>/dev/null)" ; do
-        if [ -x "$STRIP" ]; then
-            "$STRIP" --strip-unneeded "$SRC_DIR/$out/libseccoglues.so"
-            break
-        fi
-    done
+    # Release builds are stripped by CMake. The debug file stays outside
+    # jniLibs so it is never packaged into the APK.
     cp "$SRC_DIR/$out/libseccoglues.so" \
        "ZalithLauncher/src/main/jniLibs/$abi/libseccoglues.so"
-    echo "built $abi -> ZalithLauncher/src/main/jniLibs/$abi/libseccoglues.so"
+    if [ "$BUILD_TYPE" != "Debug" ]; then
+        local symbol_dir="$SRC_DIR/build/native-debug-symbols/$abi"
+        mkdir -p "$symbol_dir"
+        cp "$SRC_DIR/$out/libseccoglues.so.debug" \
+           "$symbol_dir/libseccoglues.so.debug"
+    fi
+    echo "built $abi ($BUILD_TYPE) -> ZalithLauncher/src/main/jniLibs/$abi/libseccoglues.so"
 }
 
 case "$ABI" in

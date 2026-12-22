@@ -65,6 +65,7 @@ import com.movtery.zalithlauncher.ui.screens.content.settings.JavaManageScreen
 import com.movtery.zalithlauncher.ui.screens.content.settings.LauncherSettingsScreen
 import com.movtery.zalithlauncher.ui.screens.content.settings.RendererSettingsScreen
 import com.movtery.zalithlauncher.ui.screens.content.settings.SeccoPerformanceScreen
+import com.movtery.zalithlauncher.ui.screens.content.settings.SeccoTelemetryScreen
 import com.movtery.zalithlauncher.ui.screens.navigateOnce
 import com.movtery.zalithlauncher.ui.screens.onBack
 import com.movtery.zalithlauncher.ui.screens.rememberTransitionSpec
@@ -119,7 +120,8 @@ private val settingItems = listOf(
     CategoryItem(NormalNavKey.Settings.JavaManager, { CategoryIcon(R.drawable.ic_java, R.string.settings_tab_java_manage) }, R.string.settings_tab_java_manage, division = true),
     CategoryItem(NormalNavKey.Settings.ControlManager, { CategoryIcon(R.drawable.ic_videogame_asset_outlined, R.string.settings_tab_control_manage) }, R.string.settings_tab_control_manage),
     CategoryItem(NormalNavKey.Settings.AboutInfo, { CategoryIcon(R.drawable.ic_info_outlined, R.string.settings_tab_info_about) }, R.string.settings_tab_info_about, division = true),
-    CategoryItem(NormalNavKey.Settings.SeccoPerformance, { CategoryIcon(R.drawable.ic_rocket_launch_filled, R.string.secco_performance_title) }, R.string.secco_performance_title)
+    CategoryItem(NormalNavKey.Settings.SeccoPerformance, { CategoryIcon(R.drawable.ic_rocket_launch_filled, R.string.secco_performance_title) }, R.string.secco_performance_title),
+    CategoryItem(NormalNavKey.Settings.SeccoTelemetry, { CategoryIcon(R.drawable.ic_info_outlined, R.string.secco_telemetry_title) }, R.string.secco_telemetry_title)
 )
 
 @Composable
@@ -232,6 +234,9 @@ private fun NavigationUI(
                 }
                 entry<NormalNavKey.Settings.SeccoPerformance> {
                     SeccoPerformanceScreen(key, settingsScreenKey, mainScreenKey)
+                }
+                entry<NormalNavKey.Settings.SeccoTelemetry> {
+                    SeccoTelemetryScreen(key, settingsScreenKey, mainScreenKey)
                 }
                 entry<NormalNavKey.Settings.AboutInfo> {
                     AboutInfoScreen(

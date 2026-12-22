@@ -1,281 +1,305 @@
 /*
- * Zalith Launcher 2
- * Copyright (C) 2025-2026 MovTery <movtery228@qq.com> and contributors
+ * Secco Launcher
+ * Derived from Zalith Launcher 2 (Copyright (C) 2025-2026 MovTery and contributors)
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
  * the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
- * See the GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/gpl-3.0.txt>.
  */
 
 package com.movtery.zalithlauncher.ui.screens.content.versions
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.foundation.basicMarquee
-import androidx.compose.foundation.border
-import androidx.compose.foundation.gestures.Orientation
-import androidx.compose.foundation.horizontalScroll
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LoadingIndicator
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.VerticalDivider
-import androidx.compose.material3.nonInteractiveScrollbar
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.movtery.zalithlauncher.R
-import com.movtery.zalithlauncher.coroutine.TaskSystem
+import com.movtery.zalithlauncher.game.shader.IrisConfigState
+import com.movtery.zalithlauncher.game.shader.IrisModInfo
+import com.movtery.zalithlauncher.game.shader.ShaderBuiltinProfile
+import com.movtery.zalithlauncher.game.shader.ShaderCheckItem
+import com.movtery.zalithlauncher.game.shader.ShaderCheckStatus
+import com.movtery.zalithlauncher.game.shader.ShaderCheckType
+import com.movtery.zalithlauncher.game.shader.ShaderCompatibilityChecker
+import com.movtery.zalithlauncher.game.shader.ShaderCompatibilityLevel
+import com.movtery.zalithlauncher.game.shader.ShaderCompatibilityResult
+import com.movtery.zalithlauncher.game.shader.ShaderError
+import com.movtery.zalithlauncher.game.shader.ShaderManagerException
+import com.movtery.zalithlauncher.game.shader.ShaderOption
+import com.movtery.zalithlauncher.game.shader.ShaderOptionKind
+import com.movtery.zalithlauncher.game.shader.ShaderPackDetails
+import com.movtery.zalithlauncher.game.shader.ShaderPackManager
+import com.movtery.zalithlauncher.game.shader.ShaderPackSummary
+import com.movtery.zalithlauncher.game.shader.ShaderProfile
 import com.movtery.zalithlauncher.game.version.installed.Version
-import com.movtery.zalithlauncher.game.version.installed.VersionFolders
 import com.movtery.zalithlauncher.ui.base.BaseScreen
 import com.movtery.zalithlauncher.ui.components.CardTitleLayout
-import com.movtery.zalithlauncher.ui.components.EdgeDirection
+import com.movtery.zalithlauncher.ui.components.DefaultSwitch
 import com.movtery.zalithlauncher.ui.components.IconTextButton
-import com.movtery.zalithlauncher.ui.components.ProgressDialog
 import com.movtery.zalithlauncher.ui.components.ScalingLabel
 import com.movtery.zalithlauncher.ui.components.SimpleAlertDialog
+import com.movtery.zalithlauncher.ui.components.SimpleEditDialog
 import com.movtery.zalithlauncher.ui.components.SimpleTextInputField
 import com.movtery.zalithlauncher.ui.components.animated
-import com.movtery.zalithlauncher.ui.components.fadeEdge
 import com.movtery.zalithlauncher.ui.components.rememberAnimatedContext
+import com.movtery.zalithlauncher.ui.components.verticalScrollWithBar
 import com.movtery.zalithlauncher.ui.screens.NestedNavKey
 import com.movtery.zalithlauncher.ui.screens.NormalNavKey
 import com.movtery.zalithlauncher.ui.screens.TitledNavKey
-import com.movtery.zalithlauncher.ui.screens.content.elements.ImportMultipleFileButton
-import com.movtery.zalithlauncher.ui.screens.content.elements.SortByDropdownMenu
-import com.movtery.zalithlauncher.ui.screens.content.elements.SortByEnum
-import com.movtery.zalithlauncher.ui.screens.content.elements.rememberMultipleUriImportTaskBuilder
-import com.movtery.zalithlauncher.ui.screens.content.versions.elements.DeleteAllOperation
-import com.movtery.zalithlauncher.ui.screens.content.versions.elements.FileNameInputDialog
-import com.movtery.zalithlauncher.ui.screens.content.versions.elements.LoadingState
-import com.movtery.zalithlauncher.ui.screens.content.versions.elements.ShaderOperation
-import com.movtery.zalithlauncher.ui.screens.content.versions.elements.ShaderPackInfo
-import com.movtery.zalithlauncher.ui.screens.content.versions.elements.filterShaders
 import com.movtery.zalithlauncher.ui.screens.content.versions.layouts.VersionChunkBackground
 import com.movtery.zalithlauncher.ui.theme.itemColor
 import com.movtery.zalithlauncher.ui.theme.onItemColor
-import com.movtery.zalithlauncher.utils.animation.getAnimateTween
-import com.movtery.zalithlauncher.utils.file.FolderFileCounter
 import com.movtery.zalithlauncher.utils.file.formatFileSize
 import com.movtery.zalithlauncher.viewmodel.ErrorViewModel
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import org.apache.commons.io.FileUtils
 import java.io.File
+import kotlin.math.roundToInt
 
-private class ShadersManageViewModel(
-    val shadersDir: File
-) : ViewModel() {
-    var nameFilter by mutableStateOf("")
+private data class DetailSnapshot(
+    val irisMod: IrisModInfo?,
+    val details: ShaderPackDetails,
+    val compatibility: ShaderCompatibilityResult,
+    val effectiveValues: Map<String, String>,
+    val builtinProfiles: Map<ShaderBuiltinProfile, ShaderProfile>,
+    val activeProfile: ShaderBuiltinProfile?
+)
 
-    var allShaders by mutableStateOf<List<ShaderPackInfo>>(emptyList())
+private class ShaderManagerViewModel(private val version: Version) : ViewModel() {
+    var packs by mutableStateOf<List<ShaderPackSummary>>(emptyList())
         private set
-    var filteredShaders by mutableStateOf<List<ShaderPackInfo>?>(null)
+    var irisMod by mutableStateOf<IrisModInfo?>(null)
         private set
-    var sortByEnum by mutableStateOf(SortByEnum.FileName)
+    var irisConfig by mutableStateOf(IrisConfigState(null, false))
         private set
-    var isAscending by mutableStateOf(true)
+    var loading by mutableStateOf(true)
+        private set
+    var selectedFile by mutableStateOf<String?>(null)
+        private set
+    var details by mutableStateOf<ShaderPackDetails?>(null)
+        private set
+    var compatibility by mutableStateOf<ShaderCompatibilityResult?>(null)
+        private set
+    var values by mutableStateOf<Map<String, String>>(emptyMap())
+        private set
+    var builtinProfiles by mutableStateOf<Map<ShaderBuiltinProfile, ShaderProfile>>(emptyMap())
+        private set
+    var activeProfile by mutableStateOf<ShaderBuiltinProfile?>(null)
+        private set
+    var detailLoading by mutableStateOf(false)
+        private set
+    var glslCacheMb by mutableStateOf<Int?>(null)
         private set
 
-    var shadersState by mutableStateOf<LoadingState>(LoadingState.None)
-        private set
+    private var refreshJob: Job? = null
+    private var detailJob: Job? = null
 
-    /**
-     * 已选择的文件
-     */
-    val selectedPacks = mutableStateListOf<ShaderPackInfo>()
-
-    /**
-     * 删除所有已选择文件的操作流程
-     */
-    var deleteAllOperation by mutableStateOf<DeleteAllOperation>(DeleteAllOperation.None)
-
-    /** 临时记录的光影包数量 */
-    private var packCount = FolderFileCounter(shadersDir)
-
-    /**
-     * 全选所有文件
-     */
-    fun selectAllFiles() {
-        filteredShaders?.forEach { pack ->
-            if (!selectedPacks.contains(pack)) selectedPacks.add(pack)
+    fun refresh() {
+        refreshJob?.cancel()
+        refreshJob = viewModelScope.launch {
+            loading = true
+            val snapshot = withContext(Dispatchers.IO) {
+                Triple(
+                    ShaderPackManager.listSummaries(version),
+                    ShaderPackManager.findIrisMod(version),
+                    ShaderPackManager.readIrisConfig(version)
+                )
+            }
+            packs = snapshot.first
+            irisMod = snapshot.second
+            irisConfig = snapshot.third
+            loading = false
+            if (selectedFile != null) reloadSelected()
         }
     }
 
-    fun clearSelected() {
-        filteredShaders?.let {
-            selectedPacks.removeAll(it)
+    fun refreshCacheInfo() {
+        viewModelScope.launch {
+            glslCacheMb = withContext(Dispatchers.IO) { ShaderPackManager.readRendererGlslCacheMb() }
         }
     }
 
-    private var job: Job? = null
-    /**
-     * @param checkCount 刷新目录内文件数量记录
-     */
-    fun refresh(
-        checkCount: Boolean = true
-    ) {
-        job = viewModelScope.launch {
-            shadersState = LoadingState.Loading
-            selectedPacks.clear()
-            if (checkCount) packCount.checkDir()
+    fun openPack(fileName: String) {
+        selectedFile = fileName
+        reloadSelected()
+    }
 
-            withContext(Dispatchers.IO) {
-                try {
-                    val list = shadersDir.listFiles()?.filter {
-                        //光影包只能是后缀为.zip的压缩包
-                        it.isFile && it.extension.equals("zip", true)
-                    }?.map { file ->
-                        ensureActive()
-                        ShaderPackInfo(
-                            file = file,
-                            fileSize = FileUtils.sizeOf(file)
-                        )
-                    } ?: emptyList()
-                    allShaders = list.sortedBy { it.file.name }
-                    filterShaders()
-                } catch (_: CancellationException) {
-                    return@withContext
+    fun closePack() {
+        detailJob?.cancel()
+        selectedFile = null
+        details = null
+        compatibility = null
+        values = emptyMap()
+        builtinProfiles = emptyMap()
+        activeProfile = null
+        detailLoading = false
+    }
+
+    fun reloadSelected() {
+        val file = selectedFile ?: return
+        detailJob?.cancel()
+        detailJob = viewModelScope.launch {
+            detailLoading = true
+            val result = withContext(Dispatchers.IO) {
+                runCatching {
+                    val iris = ShaderPackManager.findIrisMod(version)
+                    val d = ShaderPackManager.loadDetails(version, file)
+                    val stored = ShaderPackManager.loadOptionValues(version, file)
+                    val compat = ShaderCompatibilityChecker.evaluate(
+                        version,
+                        ShaderPackManager.gameDir(version),
+                        d.summary,
+                        d,
+                        iris
+                    )
+                    val mapped = ShaderPackManager.mapBuiltinProfiles(d)
+                    val effective = ShaderPackManager.effectiveValues(d, stored)
+                    val active = ShaderPackManager.detectActiveProfile(d, mapped, effective)
+                    DetailSnapshot(iris, d, compat, effective, mapped, active)
                 }
             }
-
-            shadersState = LoadingState.None
-            job = null
-        }
-    }
-
-    fun checkCountAndRefresh() {
-        val isUnchecked = packCount.isUnchecked()
-        if (packCount.checkDir() && !isUnchecked && job == null) {
-            refresh(checkCount = false)
-        }
-    }
-
-    init {
-        refresh(checkCount = false)
-    }
-
-    fun updateFilter(name: String) {
-        this.nameFilter = name
-        filterShaders()
-    }
-
-    fun updateSortBy(sortByEnum: SortByEnum) {
-        this.sortByEnum = sortByEnum
-        filterShaders()
-    }
-
-    fun updateSortOrder() {
-        this.isAscending = !this.isAscending
-        filterShaders()
-    }
-
-    val supportedSortByEnums = listOf(
-        SortByEnum.FileName, SortByEnum.FileModifiedTime
-    )
-
-    private var filterJob: Job? = null
-
-    private fun filterShaders() {
-        filterJob?.cancel()
-        filterJob = viewModelScope.launch(Dispatchers.Default) {
-            val result = allShaders
-                .takeIf { it.isNotEmpty() }
-                ?.filterShaders(nameFilter)
-                ?.sortedWith { o1, o2 ->
-                    val file1 = o1.file
-                    val file2 = o2.file
-                    val value = when (sortByEnum) {
-                        SortByEnum.FileName -> file1.name.compareTo(file2.name)
-                        SortByEnum.FileModifiedTime -> file2.lastModified().compareTo(file1.lastModified())
-                        else -> error("This sorting method is not supported: $sortByEnum")
-                    }
-                    if (isAscending) {
-                        value
-                    } else {
-                        -value
-                    }
+            if (selectedFile == file) {
+                result.onSuccess { s ->
+                    irisMod = s.irisMod
+                    details = s.details
+                    compatibility = s.compatibility
+                    values = s.effectiveValues
+                    builtinProfiles = s.builtinProfiles
+                    activeProfile = s.activeProfile
+                }.onFailure {
+                    closePack()
                 }
-            if (!isActive) return@launch
-            filteredShaders = result
+            }
+            detailLoading = false
         }
     }
+
+    fun saveOption(option: ShaderOption, value: String, onResult: (Result<Map<String, String>>) -> Unit) {
+        val d = details ?: return
+        val file = selectedFile ?: return
+        if (values[option.name] == value) return
+        viewModelScope.launch {
+            val result = withContext(Dispatchers.IO) {
+                ShaderPackManager.setOptionValue(version, file, d, option.name, value)
+            }
+            result.onSuccess { newValues ->
+                values = newValues
+                activeProfile = ShaderPackManager.detectActiveProfile(d, builtinProfiles, newValues)
+            }
+            onResult(result)
+        }
+    }
+
+    fun resetOptions(onResult: (Result<Map<String, String>>) -> Unit) {
+        val d = details ?: return
+        val file = selectedFile ?: return
+        viewModelScope.launch {
+            val result = withContext(Dispatchers.IO) {
+                ShaderPackManager.resetOptionValues(version, file)
+                    .map { emptyMap<String, String>() }
+            }
+            result.onSuccess { newValues ->
+                values = newValues
+                activeProfile = ShaderPackManager.detectActiveProfile(d, builtinProfiles, newValues)
+            }
+            onResult(result)
+        }
+    }
+
+    fun applyProfile(
+        builtin: ShaderBuiltinProfile,
+        onResult: (Result<Map<String, String>>) -> Unit
+    ) {
+        val d = details ?: return
+        val file = selectedFile ?: return
+        val profile = builtinProfiles[builtin] ?: return
+        viewModelScope.launch {
+            val result = withContext(Dispatchers.IO) {
+                ShaderPackManager.applyProfile(version, file, d, profile)
+            }
+            result.onSuccess { newValues ->
+                values = newValues
+                activeProfile = ShaderPackManager.detectActiveProfile(d, builtinProfiles, newValues)
+            }
+            onResult(result)
+        }
+    }
+}
+
+private fun shaderErrorRes(error: ShaderError): Int = when (error) {
+    ShaderError.INVALID_ZIP -> R.string.shader_error_invalid_zip
+    ShaderError.NO_SHADERS_DIR -> R.string.shader_error_no_shaders_dir
+    ShaderError.UNSAFE_ENTRY -> R.string.shader_error_unsafe_entry
+    ShaderError.TOO_LARGE -> R.string.shader_error_too_large
+    ShaderError.DUPLICATE_NAME -> R.string.shader_manager_duplicate_name
+    ShaderError.DUPLICATE_CONTENT -> R.string.shader_manager_duplicate_content
+    ShaderError.IO_FAILED -> R.string.shader_error_io
+    ShaderError.IRIS_NOT_INSTALLED -> R.string.shader_error_iris_missing
+    ShaderError.UNSUPPORTED_LOADER -> R.string.shader_error_no_loader
+    ShaderError.PACK_NOT_FOUND -> R.string.shader_error_pack_missing
+    ShaderError.INVALID_NAME -> R.string.shader_error_invalid_name
+    ShaderError.NAME_EXISTS -> R.string.shader_manager_duplicate_name
 }
 
 @Composable
-private fun rememberShadersManageViewModel(
-    shadersDir: File,
-    version: Version
-) = viewModel(
-    key = version.toString() + "_" + VersionFolders.SHADERS.folderName
+private fun rememberShaderManagerViewModel(version: Version) = viewModel(
+    key = version.getVersionName() + "_" + version.getGameHome().hashCode() + "_shader_manager"
 ) {
-    ShadersManageViewModel(shadersDir)
+    ShaderManagerViewModel(version)
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun ShadersManagerScreen(
     mainScreenKey: TitledNavKey?,
@@ -290,30 +314,144 @@ fun ShadersManagerScreen(
         return
     }
 
-    val shadersDir = remember(version) {
-        VersionFolders.SHADERS.getDir(version.getGameDir())
-    }
-
     BaseScreen(
-        levels1 = listOf(
-            Pair(NestedNavKey.VersionSettings::class.java, mainScreenKey)
-        ),
+        levels1 = listOf(Pair(NestedNavKey.VersionSettings::class.java, mainScreenKey)),
         Triple(NormalNavKey.Versions.ShadersManager, versionsScreenKey, false),
     ) { isVisible ->
-        val viewModel = rememberShadersManageViewModel(shadersDir, version)
+        val context = LocalContext.current
+        val scope = rememberCoroutineScope()
+        val viewModel = rememberShaderManagerViewModel(version)
+        val ctx = rememberAnimatedContext(isVisible = isVisible)
+        val shaderpacksDir = remember(version) { ShaderPackManager.shaderpacksDir(version) }
 
-        LaunchedEffect(Unit) {
-            viewModel.checkCountAndRefresh()
+        var query by remember { mutableStateOf("") }
+        var renameTarget by remember { mutableStateOf<ShaderPackSummary?>(null) }
+        var deleteTarget by remember { mutableStateOf<ShaderPackSummary?>(null) }
+
+        LaunchedEffect(version) {
+            viewModel.refresh()
+            viewModel.refreshCacheInfo()
         }
 
-        DeleteAllOperation(
-            operation = viewModel.deleteAllOperation,
-            changeOperation = { viewModel.deleteAllOperation = it },
-            submitError = submitError,
-            onRefresh = { viewModel.refresh() }
-        )
+        fun showError(error: Throwable) {
+            val e = error as? ShaderManagerException
+                ?: ShaderManagerException(ShaderError.IO_FAILED, error.message)
+            val text = context.getString(shaderErrorRes(e.error)) +
+                (e.detail?.takeIf { it.isNotBlank() }?.let { " ($it)" } ?: "")
+            Toast.makeText(context, text, Toast.LENGTH_LONG).show()
+        }
 
-        val ctx = rememberAnimatedContext(isVisible = isVisible)
+        fun runAction(block: suspend () -> Unit) {
+            scope.launch {
+                try {
+                    block()
+                    viewModel.refresh()
+                    viewModel.reloadSelected()
+                } catch (e: Exception) {
+                    showError(e)
+                }
+            }
+        }
+
+        fun toggleEnable(fileName: String, enable: Boolean) {
+            runAction {
+                withContext(Dispatchers.IO) {
+                    val result = if (enable) {
+                        ShaderPackManager.enablePack(version, fileName)
+                    } else {
+                        ShaderPackManager.disableShaders(version)
+                    }
+                    result.getOrThrow()
+                }
+            }
+        }
+
+        val importLauncher = rememberLauncherForActivityResult(
+            contract = ActivityResultContracts.GetMultipleContents()
+        ) { uris ->
+            if (uris.isNotEmpty()) {
+                scope.launch {
+                    var ok = 0
+                    val failures = ArrayList<ShaderManagerException>()
+                    withContext(Dispatchers.IO) {
+                        uris.forEach { uri ->
+                            val result = ShaderPackManager.importFromUri(context, version, uri)
+                            result.onSuccess { ok++ }.onFailure { error ->
+                                failures.add(
+                                    error as? ShaderManagerException
+                                        ?: ShaderManagerException(ShaderError.IO_FAILED, error.message)
+                                )
+                            }
+                        }
+                    }
+                    viewModel.refresh()
+                    val message = if (failures.isEmpty()) {
+                        context.getString(R.string.shader_manager_import_ok, ok)
+                    } else {
+                        context.getString(R.string.shader_manager_import_partial, ok, failures.size) + " " +
+                            failures.joinToString("; ") { context.getString(shaderErrorRes(it.error)) }
+                    }
+                    Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+
+        // Delete confirmation dialog
+        deleteTarget?.let { target ->
+            SimpleAlertDialog(
+                title = stringResource(R.string.generic_warning),
+                text = stringResource(R.string.shader_pack_manage_delete_warning, target.fileName),
+                onDismiss = { deleteTarget = null },
+                onConfirm = {
+                    deleteTarget = null
+                    runAction {
+                        withContext(Dispatchers.IO) {
+                            ShaderPackManager.deletePack(version, target.fileName).getOrThrow()
+                        }
+                        if (viewModel.selectedFile == target.fileName) viewModel.closePack()
+                    }
+                }
+            )
+        }
+
+        // Rename dialog
+        renameTarget?.let { target ->
+            var newName by remember(target.fileName) {
+                mutableStateOf(target.fileName.removeSuffix(".zip"))
+            }
+            val invalid = viewModel.let { ShaderPackManager.validatePackNameOnly(newName) }
+            val exists = File(shaderpacksDir, if (newName.trim().endsWith(".zip", true)) newName.trim() else "${newName.trim()}.zip").exists() &&
+                !newName.trim().equals(target.fileName.removeSuffix(".zip"), true)
+            SimpleEditDialog(
+                title = stringResource(R.string.generic_rename),
+                value = newName,
+                onValueChange = { newName = it },
+                label = { Text(stringResource(R.string.shader_pack_manage_name)) },
+                isError = invalid != null || exists,
+                supportingText = {
+                    when {
+                        invalid != null -> Text(stringResource(R.string.shader_error_invalid_name))
+                        exists -> Text(stringResource(R.string.shader_pack_manage_exists))
+                    }
+                },
+                singleLine = true,
+                onDismissRequest = { renameTarget = null },
+                onConfirm = {
+                    if (invalid == null && !exists) {
+                        renameTarget = null
+                        runAction {
+                            val oldName = target.fileName
+                            val renamed = withContext(Dispatchers.IO) {
+                                ShaderPackManager.renamePack(version, oldName, newName).getOrThrow()
+                            }
+                            if (viewModel.selectedFile == oldName) {
+                                viewModel.openPack(renamed)
+                            }
+                        }
+                    }
+                }
+            )
+        }
 
         VersionChunkBackground(
             modifier = Modifier
@@ -322,513 +460,802 @@ fun ShadersManagerScreen(
                 .animated(ctx),
             paddingValues = PaddingValues()
         ) {
-            val operationScope = rememberCoroutineScope()
+            val selected = viewModel.selectedFile
+            if (selected == null) {
+                Column(modifier = Modifier.fillMaxSize()) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 8.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            modifier = Modifier.weight(1f),
+                            text = stringResource(R.string.shader_manager_title),
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                        IconButton(onClick = { viewModel.refresh() }) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_refresh),
+                                contentDescription = stringResource(R.string.generic_refresh)
+                            )
+                        }
+                    }
 
-            PullToRefreshBox(
-                modifier = Modifier.fillMaxSize(),
-                isRefreshing = false,
-                enabled = viewModel.shadersState !is LoadingState.Loading,
-                onRefresh = viewModel::refresh,
-            ) {
-                when (viewModel.shadersState) {
-                    LoadingState.None -> {
-                        var shaderOperation by remember { mutableStateOf<ShaderOperation>(ShaderOperation.None) }
-                        fun runProgress(task: () -> Unit) {
-                            operationScope.launch(Dispatchers.IO) {
-                                shaderOperation = ShaderOperation.Progress
-                                task()
-                                shaderOperation = ShaderOperation.None
-                                viewModel.refresh()
+                    InstanceInfoCard(viewModel, version)
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 8.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        SimpleTextInputField(
+                            modifier = Modifier.weight(1f),
+                            value = query,
+                            onValueChange = { query = it },
+                            hint = {
+                                Text(
+                                    text = stringResource(R.string.generic_search),
+                                    style = TextStyle(color = MaterialTheme.colorScheme.onSurface).copy(fontSize = 12.sp)
+                                )
+                            },
+                            color = itemColor(),
+                            contentColor = onItemColor(),
+                            singleLine = true
+                        )
+                        IconTextButton(
+                            onClick = { importLauncher.launch("application/zip") },
+                            painter = painterResource(R.drawable.ic_add),
+                            text = stringResource(R.string.generic_import)
+                        )
+                        IconButton(onClick = swapToDownload) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_download_2_filled),
+                                contentDescription = stringResource(R.string.generic_download)
+                            )
+                        }
+                    }
+
+                    val filtered = remember(viewModel.packs, query) {
+                        val q = query.trim()
+                        if (q.isEmpty()) viewModel.packs
+                        else viewModel.packs.filter {
+                            it.fileName.contains(q, true) ||
+                                (it.description?.contains(q, true) == true)
+                        }
+                    }
+
+                    when {
+                        viewModel.loading && viewModel.packs.isEmpty() -> {
+                            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                CircularProgressIndicator()
                             }
                         }
-                        ShaderOperation(
-                            shaderOperation = shaderOperation,
-                            updateOperation = { shaderOperation = it },
-                            shadersDir = shadersDir,
-                            renameShaderPack = { info, newName ->
-                                runProgress {
-                                    val file = info.file
-                                    file.renameTo(File(shadersDir, "$newName.${file.extension}"))
-                                }
-                            },
-                            deleteShaderPack = { info ->
-                                runProgress {
-                                    FileUtils.deleteQuietly(info.file)
-                                }
+                        viewModel.packs.isEmpty() -> {
+                            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                ScalingLabel(text = stringResource(R.string.shader_pack_manage_no_packs))
                             }
-                        )
-
-                        Column {
-                            ShadersActionsHeader(
-                                modifier = Modifier.fillMaxWidth(),
-                                nameFilter = viewModel.nameFilter,
-                                onNameFilterChange = { viewModel.updateFilter(it) },
-                                supportedSortByEnums = viewModel.supportedSortByEnums,
-                                sortByEnum = viewModel.sortByEnum,
-                                onSortByChanged = { viewModel.updateSortBy(it) },
-                                isAscending = viewModel.isAscending,
-                                onToggleSortOrder = { viewModel.updateSortOrder() },
-                                shadersDir = shadersDir,
-                                onDeleteAll = {
-                                    val selected = viewModel.selectedPacks
-                                    if (
-                                        viewModel.deleteAllOperation == DeleteAllOperation.None &&
-                                        selected.isNotEmpty()
-                                    ) {
-                                        viewModel.deleteAllOperation = DeleteAllOperation.Warning(
-                                            files = selected.map { pack ->
-                                                pack.file
-                                            }
-                                        )
-                                    }
-                                },
-                                isFilesSelected = viewModel.selectedPacks.isNotEmpty(),
-                                onSelectAll = { viewModel.selectAllFiles() },
-                                onClearFilesSelected = { viewModel.clearSelected() },
-                                swapToDownload = swapToDownload,
-                                refresh = { viewModel.refresh() },
-                                submitError = submitError
-                            )
-
-                            ShadersList(
+                        }
+                        filtered.isEmpty() -> {
+                            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                ScalingLabel(text = stringResource(R.string.generic_no_matching_items))
+                            }
+                        }
+                        else -> {
+                            LazyColumn(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .weight(1f),
-                                shadersList = viewModel.filteredShaders,
-                                selectedPacks = viewModel.selectedPacks,
-                                removeFromSelected = { viewModel.selectedPacks.remove(it) },
-                                addToSelected = { viewModel.selectedPacks.add(it) },
-                                updateOperation = { shaderOperation = it }
-                            )
-                        }
-                    }
-                    LoadingState.Loading -> {
-                        Box(
-                            Modifier.fillMaxSize(),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            LoadingIndicator()
+                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                items(filtered, key = { it.fileName }) { summary ->
+                                    ShaderPackRow(
+                                        summary = summary,
+                                        irisInstalled = viewModel.irisMod != null,
+                                        isEnabled = viewModel.irisConfig.enableShaders &&
+                                            viewModel.irisConfig.shaderPack == summary.fileName,
+                                        onClick = { viewModel.openPack(summary.fileName) },
+                                        onToggleEnable = { checked -> toggleEnable(summary.fileName, checked) },
+                                        onRename = { renameTarget = summary },
+                                        onDelete = { deleteTarget = summary }
+                                    )
+                                }
+                            }
                         }
                     }
                 }
+            } else {
+                val summary = viewModel.details?.summary
+                    ?: viewModel.packs.firstOrNull { it.fileName == selected }
+                ShaderDetailContent(
+                    viewModel = viewModel,
+                    summary = summary,
+                    onBack = { viewModel.closePack() },
+                    onToggleEnable = { checked -> toggleEnable(selected, checked) },
+                    onRename = { renameTarget = summary },
+                    onDelete = { deleteTarget = summary },
+                    showError = { showError(it) }
+                )
             }
         }
     }
 }
 
 @Composable
-private fun ShadersActionsHeader(
-    modifier: Modifier,
-    nameFilter: String,
-    onNameFilterChange: (String) -> Unit,
-    supportedSortByEnums: List<SortByEnum>,
-    sortByEnum: SortByEnum,
-    onSortByChanged: (SortByEnum) -> Unit,
-    isAscending: Boolean,
-    onToggleSortOrder: () -> Unit,
-    shadersDir: File,
-    onDeleteAll: () -> Unit,
-    isFilesSelected: Boolean,
-    onSelectAll: () -> Unit,
-    onClearFilesSelected: () -> Unit,
-    swapToDownload: () -> Unit,
-    refresh: () -> Unit,
-    submitError: (ErrorViewModel.ThrowableMessage) -> Unit,
-    inputFieldColor: Color = itemColor(),
-    inputFieldContentColor: Color = onItemColor(),
-) {
-    CardTitleLayout(modifier = modifier) {
-        BoxWithConstraints(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 8.dp)
-                .padding(top = 4.dp)
+private fun InstanceInfoCard(viewModel: ShaderManagerViewModel, version: Version) {
+    val loader = remember(version) {
+        version.getVersionInfo()?.loaderInfos
+            ?.joinToString(", ") { "${it.loader.displayName} ${it.version}".trim() }
+            ?.takeIf { it.isNotBlank() }
+            ?: version.getVersionInfo()?.primaryLoader?.let { "${it.loader.displayName} ${it.version}".trim() }
+    }
+    val mc = version.getVersionInfo()?.minecraftVersion ?: version.getVersionName()
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 8.dp, vertical = 4.dp),
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh
+    ) {
+        Column(
+            modifier = Modifier.padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(3.dp)
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box {
-                    var expanded by remember { mutableStateOf(false) }
-                    IconButton(
-                        onClick = { expanded = !expanded }
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_sort),
-                            contentDescription = stringResource(R.string.sort_by)
-                        )
-                    }
-                    SortByDropdownMenu(
-                        expanded = expanded,
-                        onClose = { expanded = false },
-                        enums = supportedSortByEnums,
-                        currentEnum = sortByEnum,
-                        onEnumChanged = onSortByChanged,
-                        isAscending = isAscending,
-                        onToggleSortOrder = onToggleSortOrder
-                    )
-                }
-
-                SimpleTextInputField(
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(start = 4.dp),
-                    value = nameFilter,
-                    onValueChange = { onNameFilterChange(it) },
-                    hint = {
-                        Text(
-                            text = stringResource(R.string.generic_search),
-                            style = TextStyle(color = LocalContentColor.current).copy(fontSize = 12.sp)
-                        )
-                    },
-                    color = inputFieldColor,
-                    contentColor = inputFieldContentColor,
-                    singleLine = true
-                )
-
-                AnimatedVisibility(
-                    modifier = Modifier.height(IntrinsicSize.Min),
-                    visible = isFilesSelected
-                ) {
-                    Row {
-                        IconButton(
-                            onClick = onDeleteAll
-                        ) {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_delete_outlined),
-                                contentDescription = null
-                            )
-                        }
-
-                        IconButton(
-                            onClick = onSelectAll
-                        ) {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_select_all),
-                                contentDescription = null
-                            )
-                        }
-
-                        IconButton(
-                            onClick = {
-                                if (isFilesSelected) onClearFilesSelected()
-                            }
-                        ) {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_deselect),
-                                contentDescription = null
-                            )
-                        }
-
-                        Spacer(modifier = Modifier.width(6.dp))
-
-                        VerticalDivider(
-                            modifier = Modifier
-                                .fillMaxHeight()
-                                .padding(vertical = 12.dp),
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f)
-                        )
-                    }
-                }
-
-                val scrollState = rememberScrollState()
-                LaunchedEffect(Unit) {
-                    scrollState.scrollTo(scrollState.maxValue)
-                }
-                Row(
-                    modifier = Modifier
-                        .fadeEdge(
-                            state = scrollState,
-                            length = 32.dp,
-                            direction = EdgeDirection.Horizontal
-                        )
-                        .widthIn(max = this@BoxWithConstraints.maxWidth / 2)
-                        .horizontalScroll(scrollState),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Spacer(modifier = Modifier.width(6.dp))
-
-                    val taskBuilder = rememberMultipleUriImportTaskBuilder(
-                        id = "ContentManager.Shaders.Import",
-                        targetDir = shadersDir,
-                        checkExtension = listOf("zip"),
-                        submitError = submitError,
-                        onImported = refresh
-                    )
-                    ImportMultipleFileButton(
-                        extension = "zip",
-                        progressUris = { uris ->
-                            TaskSystem.submitTask(
-                                taskBuilder(uris)
-                            )
-                        }
-                    )
-
-                    IconTextButton(
-                        onClick = swapToDownload,
-                        painter = painterResource(R.drawable.ic_download_2_filled),
-                        text = stringResource(R.string.generic_download)
-                    )
-
-                    IconButton(
-                        onClick = refresh
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_refresh),
-                            contentDescription = stringResource(R.string.generic_refresh)
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ShadersList(
-    modifier: Modifier = Modifier,
-    shadersList: List<ShaderPackInfo>?,
-    selectedPacks: List<ShaderPackInfo>,
-    removeFromSelected: (ShaderPackInfo) -> Unit,
-    addToSelected: (ShaderPackInfo) -> Unit,
-    updateOperation: (ShaderOperation) -> Unit
-) {
-    shadersList?.let { list ->
-        if (list.isNotEmpty()) {
-            val scrollState = rememberLazyListState()
-            LazyColumn(
-                modifier = modifier.nonInteractiveScrollbar(
-                    state = scrollState.scrollIndicatorState!!,
-                    orientation = Orientation.Vertical,
-                ),
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                state = scrollState,
-            ) {
-                items(list) { info ->
-                    ShaderPackItem(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 6.dp),
-                        shaderPackInfo = info,
-                        selected = selectedPacks.contains(info),
-                        onClick = {
-                            if (selectedPacks.contains(info)) {
-                                removeFromSelected(info)
-                            } else {
-                                addToSelected(info)
-                            }
-                        },
-                        updateOperation = updateOperation
-                    )
-                }
-            }
-        } else {
-            //如果列表是空的，则是由搜索导致的
-            //展示“无匹配项”文本
-            Box(modifier = Modifier.fillMaxSize()) {
-                ScalingLabel(
-                    modifier = Modifier.align(Alignment.Center),
-                    text = stringResource(R.string.generic_no_matching_items)
-                )
-            }
-        }
-    } ?: run {
-        //如果为null，则代表本身就没有光影包可以展示
-        Box(modifier = Modifier.fillMaxSize()) {
-            ScalingLabel(
-                modifier = Modifier.align(Alignment.Center),
-                text = stringResource(R.string.shader_pack_manage_no_packs)
+            Text(
+                text = stringResource(R.string.shader_manager_instance_line, mc, loader ?: stringResource(R.string.shader_manager_loader_none)),
+                style = MaterialTheme.typography.bodySmall
+            )
+            Text(
+                text = viewModel.irisMod?.let {
+                    stringResource(R.string.shader_manager_iris_installed, it.version)
+                } ?: stringResource(R.string.shader_manager_iris_missing),
+                style = MaterialTheme.typography.bodySmall,
+                color = if (viewModel.irisMod != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
+            )
+            val active = viewModel.irisConfig.shaderPack.takeIf { viewModel.irisConfig.enableShaders }
+            Text(
+                text = if (active != null) {
+                    stringResource(R.string.shader_manager_active, active)
+                } else {
+                    stringResource(R.string.shader_manager_active_none)
+                },
+                style = MaterialTheme.typography.bodySmall
+            )
+            Text(
+                modifier = Modifier.padding(top = 2.dp),
+                text = stringResource(R.string.shader_manager_iris_note),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
             )
         }
     }
 }
 
 @Composable
-private fun ShaderPackItem(
-    modifier: Modifier = Modifier,
-    shaderPackInfo: ShaderPackInfo,
-    selected: Boolean,
-    onClick: () -> Unit = {},
-    updateOperation: (ShaderOperation) -> Unit,
-    itemColor: Color = itemColor(),
-    itemContentColor: Color = onItemColor(),
-    borderColor: Color = MaterialTheme.colorScheme.primary,
-    shape: Shape = MaterialTheme.shapes.large,
+private fun ShaderPackRow(
+    summary: ShaderPackSummary,
+    irisInstalled: Boolean,
+    isEnabled: Boolean,
+    onClick: () -> Unit,
+    onToggleEnable: (Boolean) -> Unit,
+    onRename: () -> Unit,
+    onDelete: () -> Unit
 ) {
-    val borderWidth by animateDpAsState(
-        if (selected) 2.dp
-        else (-1).dp
-    )
-
-    val scale = remember { Animatable(initialValue = 0.95f) }
-    LaunchedEffect(Unit) {
-        scale.animateTo(targetValue = 1f, animationSpec = getAnimateTween())
-    }
-
     Surface(
-        modifier = modifier
-            .graphicsLayer(scaleY = scale.value, scaleX = scale.value)
-            .border(
-                width = borderWidth,
-                color = borderColor,
-                shape = shape
-            ),
+        modifier = Modifier.fillMaxWidth(),
         onClick = onClick,
-        shape = shape,
-        color = itemColor,
-        contentColor = itemContentColor,
+        shape = MaterialTheme.shapes.large,
+        color = itemColor(),
+        contentColor = onItemColor()
     ) {
         Row(
-            modifier = Modifier.padding(all = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+            modifier = Modifier.padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Column(
-                modifier = Modifier
-                    .align(Alignment.CenterVertically)
-                    .weight(1f),
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(3.dp)
             ) {
-                //文件名称
                 Text(
-                    modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE),
-                    text = shaderPackInfo.file.name,
+                    text = summary.fileName,
                     style = MaterialTheme.typography.titleSmall,
                     maxLines = 1
                 )
-                //文件大小
                 Text(
-                    modifier = Modifier.alpha(0.7f),
                     text = stringResource(
-                        R.string.generic_file_size,
-                        formatFileSize(shaderPackInfo.fileSize)
+                        R.string.shader_manager_pack_subtitle,
+                        summary.version ?: "?",
+                        formatFileSize(summary.fileSize)
                     ),
-                    style = MaterialTheme.typography.bodySmall
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
                 )
-            }
-
-            Row(
-                modifier = Modifier.align(Alignment.CenterVertically),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                ShadersOperationMenu(
-                    buttonSize = 38.dp,
-                    iconSize = 26.dp,
-                    onRenameClick = {
-                        updateOperation(ShaderOperation.Rename(shaderPackInfo))
-                    },
-                    onDeleteClick = {
-                        updateOperation(ShaderOperation.Delete(shaderPackInfo))
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    if (isEnabled) {
+                        StatusBadge(
+                            text = stringResource(R.string.shader_manager_badge_enabled),
+                            color = MaterialTheme.colorScheme.primary
+                        )
                     }
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun ShadersOperationMenu(
-    buttonSize: Dp,
-    iconSize: Dp = buttonSize,
-    onRenameClick: () -> Unit = {},
-    onDeleteClick: () -> Unit = {}
-) {
-    Row {
-        var menuExpanded by remember { mutableStateOf(false) }
-
-        IconButton(
-            modifier = Modifier.size(buttonSize),
-            onClick = { menuExpanded = !menuExpanded }
-        ) {
-            Icon(
-                modifier = Modifier.size(iconSize),
-                painter = painterResource(R.drawable.ic_more_horiz),
-                contentDescription = stringResource(R.string.generic_more)
-            )
-        }
-
-        DropdownMenu(
-            expanded = menuExpanded,
-            shape = MaterialTheme.shapes.large,
-            shadowElevation = 3.dp,
-            onDismissRequest = { menuExpanded = false }
-        ) {
-            DropdownMenuItem(
-                text = { Text(text = stringResource(R.string.generic_rename)) },
-                leadingIcon = {
-                    Icon(
-                        modifier = Modifier.size(20.dp),
-                        painter = painterResource(R.drawable.ic_edit_filled),
-                        contentDescription = stringResource(R.string.generic_rename)
-                    )
-                },
-                onClick = {
-                    onRenameClick()
-                    menuExpanded = false
-                }
-            )
-            DropdownMenuItem(
-                text = { Text(text = stringResource(R.string.generic_delete)) },
-                leadingIcon = {
-                    Icon(
-                        modifier = Modifier.size(20.dp),
-                        painter = painterResource(R.drawable.ic_delete_filled),
-                        contentDescription = stringResource(R.string.generic_delete)
-                    )
-                },
-                onClick = {
-                    onDeleteClick()
-                    menuExpanded = false
-                }
-            )
-        }
-    }
-}
-
-@Composable
-private fun ShaderOperation(
-    shaderOperation: ShaderOperation,
-    updateOperation: (ShaderOperation) -> Unit,
-    shadersDir: File,
-    renameShaderPack: (ShaderPackInfo, String) -> Unit,
-    deleteShaderPack: (ShaderPackInfo) -> Unit
-) {
-    when (shaderOperation) {
-        is ShaderOperation.None -> {}
-        is ShaderOperation.Progress -> {
-            ProgressDialog()
-        }
-        is ShaderOperation.Rename -> {
-            val info = shaderOperation.info
-            FileNameInputDialog(
-                initValue = info.file.nameWithoutExtension,
-                existsCheck = { value ->
-                    if (File(shadersDir, "$value.${info.file.extension}").exists()) {
-                        stringResource(R.string.shader_pack_manage_exists)
+                    if (!summary.valid) {
+                        StatusBadge(
+                            text = stringResource(R.string.shader_compat_incompatible),
+                            color = MaterialTheme.colorScheme.error
+                        )
                     } else {
-                        null
+                        val level = when {
+                            !irisInstalled -> ShaderCompatibilityLevel.INCOMPATIBLE
+                            summary.requiredFeatures.any {
+                                it.uppercase() in setOf("COMPUTE_SHADERS", "SSBO", "CUSTOM_IMAGES", "REVERSED_CULLING")
+                            } -> ShaderCompatibilityLevel.PARTIALLY_COMPATIBLE
+                            else -> ShaderCompatibilityLevel.UNKNOWN
+                        }
+                        StatusBadge(
+                            text = compatLabel(level),
+                            color = compatColor(level)
+                        )
                     }
-                },
-                title = stringResource(R.string.generic_rename),
-                label = stringResource(R.string.shader_pack_manage_name),
-                onDismissRequest = {
-                    updateOperation(ShaderOperation.None)
-                },
-                onConfirm = { newName ->
-                    renameShaderPack(info, newName)
-                    updateOperation(ShaderOperation.None)
                 }
+            }
+            DefaultSwitch(
+                checked = isEnabled,
+                enabled = irisInstalled && summary.valid,
+                onCheckedChange = onToggleEnable
             )
-        }
-        is ShaderOperation.Delete -> {
-            val info = shaderOperation.info
-            SimpleAlertDialog(
-                title = stringResource(R.string.generic_warning),
-                text = stringResource(R.string.shader_pack_manage_delete_warning, info.file.name),
-                onDismiss = {
-                    updateOperation(ShaderOperation.None)
-                },
-                onConfirm = {
-                    deleteShaderPack(info)
-                    updateOperation(ShaderOperation.None)
-                }
-            )
+            IconButton(onClick = onRename) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_edit_outlined),
+                    contentDescription = stringResource(R.string.generic_rename)
+                )
+            }
+            IconButton(onClick = onDelete) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_delete_outlined),
+                    contentDescription = stringResource(R.string.generic_delete)
+                )
+            }
         }
     }
 }
+
+@Composable
+private fun ShaderDetailContent(
+    viewModel: ShaderManagerViewModel,
+    summary: ShaderPackSummary?,
+    onBack: () -> Unit,
+    onToggleEnable: (Boolean) -> Unit,
+    onRename: () -> Unit,
+    onDelete: () -> Unit,
+    showError: (Throwable) -> Unit
+) {
+    val details = viewModel.details
+    val compatibility = viewModel.compatibility
+
+    Column(modifier = Modifier.fillMaxSize()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 4.dp, vertical = 2.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconButton(onClick = onBack) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_arrow_back),
+                    contentDescription = stringResource(R.string.generic_back)
+                )
+            }
+            Text(
+                modifier = Modifier.weight(1f),
+                text = summary?.fileName ?: viewModel.selectedFile ?: "",
+                style = MaterialTheme.typography.titleMedium,
+                maxLines = 1
+            )
+            if (details == null && viewModel.detailLoading) {
+                CircularProgressIndicator(modifier = Modifier.size(20.dp))
+            } else if (summary != null) {
+                DefaultSwitch(
+                    checked = viewModel.irisConfig.enableShaders && viewModel.irisConfig.shaderPack == summary.fileName,
+                    enabled = viewModel.irisMod != null && summary.valid,
+                    onCheckedChange = onToggleEnable
+                )
+            }
+        }
+
+        if (details == null || compatibility == null || summary == null) {
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                if (viewModel.detailLoading) {
+                    CircularProgressIndicator()
+                } else {
+                    ScalingLabel(text = stringResource(R.string.shader_error_pack_missing))
+                }
+            }
+            return@Column
+        }
+
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f)
+                .verticalScrollWithBar(rememberScrollState())
+                .padding(horizontal = 8.dp, vertical = 4.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            // Overview
+            SectionCard(stringResource(R.string.shader_manager_section_overview)) {
+                InfoLine(stringResource(R.string.shader_manager_label_version), summary.version ?: "?")
+                summary.description?.let {
+                    InfoLine(stringResource(R.string.shader_manager_label_description), it)
+                }
+                InfoLine(stringResource(R.string.shader_manager_label_file), summary.fileName)
+                InfoLine(stringResource(R.string.shader_manager_label_size), formatFileSize(summary.fileSize))
+                val state = when {
+                    viewModel.irisConfig.enableShaders && viewModel.irisConfig.shaderPack == summary.fileName ->
+                        stringResource(R.string.shader_manager_badge_enabled)
+                    viewModel.irisConfig.shaderPack == summary.fileName ->
+                        stringResource(R.string.shader_manager_badge_selected_disabled)
+                    else -> stringResource(R.string.shader_manager_badge_not_active)
+                }
+                InfoLine(stringResource(R.string.shader_manager_label_state), state)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 4.dp),
+                    horizontalArrangement = Arrangement.End
+                ) {
+                    TextButton(onClick = onRename) {
+                        Text(stringResource(R.string.generic_rename))
+                    }
+                    TextButton(onClick = onDelete) {
+                        Text(stringResource(R.string.generic_delete))
+                    }
+                }
+            }
+
+            // Compatibility
+            SectionCard(stringResource(R.string.shader_manager_section_compatibility)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    StatusBadge(
+                        text = compatLabel(compatibility.level),
+                        color = compatColor(compatibility.level)
+                    )
+                    Text(
+                        text = stringResource(R.string.shader_manager_compat_no_claim),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                    )
+                }
+                Spacer(modifier = Modifier.height(6.dp))
+                compatibility.checks.forEach { check ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 2.dp),
+                        verticalAlignment = Alignment.Top,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        StatusBadge(
+                            text = checkStatusLabel(check.status),
+                            color = when (check.status) {
+                                ShaderCheckStatus.PASS -> MaterialTheme.colorScheme.primary
+                                ShaderCheckStatus.WARN -> MaterialTheme.colorScheme.tertiary
+                                ShaderCheckStatus.FAIL -> MaterialTheme.colorScheme.error
+                                ShaderCheckStatus.UNKNOWN -> MaterialTheme.colorScheme.outline
+                            }
+                        )
+                        Text(
+                            modifier = Modifier.weight(1f),
+                            text = checkText(check),
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+                }
+            }
+
+            // Profiles
+            SectionCard(stringResource(R.string.shader_manager_section_profiles)) {
+                val mapped = viewModel.builtinProfiles
+                val active = viewModel.activeProfile
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    FilterChip(
+                        selected = active == ShaderBuiltinProfile.PERFORMANCE,
+                        enabled = mapped.containsKey(ShaderBuiltinProfile.PERFORMANCE),
+                        onClick = {
+                            viewModel.applyProfile(ShaderBuiltinProfile.PERFORMANCE) { result ->
+                                result.onFailure(showError)
+                            }
+                        },
+                        label = { Text(stringResource(R.string.shader_manager_profile_performance)) }
+                    )
+                    FilterChip(
+                        selected = active == ShaderBuiltinProfile.BALANCED,
+                        enabled = mapped.containsKey(ShaderBuiltinProfile.BALANCED),
+                        onClick = {
+                            viewModel.applyProfile(ShaderBuiltinProfile.BALANCED) { result ->
+                                result.onFailure(showError)
+                            }
+                        },
+                        label = { Text(stringResource(R.string.shader_manager_profile_balanced)) }
+                    )
+                    FilterChip(
+                        selected = active == ShaderBuiltinProfile.QUALITY,
+                        enabled = mapped.containsKey(ShaderBuiltinProfile.QUALITY),
+                        onClick = {
+                            viewModel.applyProfile(ShaderBuiltinProfile.QUALITY) { result ->
+                                result.onFailure(showError)
+                            }
+                        },
+                        label = { Text(stringResource(R.string.shader_manager_profile_quality)) }
+                    )
+                    FilterChip(
+                        selected = active == null,
+                        onClick = {},
+                        label = { Text(stringResource(R.string.shader_manager_profile_custom)) }
+                    )
+                }
+                mapped.entries.forEach { (builtin, profile) ->
+                    Text(
+                        modifier = Modifier.padding(top = 2.dp),
+                        text = stringResource(
+                            R.string.shader_manager_profile_uses,
+                            builtinLabel(builtin),
+                            profile.name
+                        ),
+                        style = MaterialTheme.typography.labelSmall
+                    )
+                }
+                if (mapped.size < ShaderBuiltinProfile.entries.size) {
+                    Text(
+                        modifier = Modifier.padding(top = 4.dp),
+                        text = stringResource(R.string.shader_manager_profile_note),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                    )
+                }
+            }
+
+            // Settings
+            SectionCard(stringResource(R.string.shader_manager_section_settings)) {
+                if (details.options.isEmpty()) {
+                    Text(
+                        text = stringResource(R.string.shader_manager_no_options),
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                } else {
+                    Text(
+                        text = stringResource(R.string.shader_manager_settings_note),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    details.options.forEach { option ->
+                        key(option.name) {
+                            ShaderOptionRow(
+                                option = option,
+                                currentValue = viewModel.values[option.name] ?: option.defaultValue,
+                                onSave = { value ->
+                                    viewModel.saveOption(option, value) { result ->
+                                        result.onFailure(showError)
+                                    }
+                                }
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(4.dp))
+                    TextButton(
+                        onClick = {
+                            viewModel.resetOptions { result -> result.onFailure(showError) }
+                        }
+                    ) {
+                        Text(stringResource(R.string.shader_manager_reset_options))
+                    }
+                }
+            }
+
+            // Analysis
+            val analysis = details.analysis
+            SectionCard(stringResource(R.string.shader_manager_section_analysis)) {
+                Text(
+                    text = stringResource(R.string.shader_manager_analysis_note),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                InfoLine(
+                    stringResource(R.string.shader_manager_analysis_files),
+                    stringResource(R.string.shader_manager_analysis_files_value, analysis.sourceFiles, analysis.sourceLines)
+                )
+                InfoLine(
+                    stringResource(R.string.shader_manager_analysis_texture),
+                    analysis.textureSamples.toString()
+                )
+                InfoLine(stringResource(R.string.shader_manager_analysis_loops), analysis.loops.toString())
+                InfoLine(stringResource(R.string.shader_manager_analysis_branches), analysis.branches.toString())
+                if (analysis.expensiveMath.isNotEmpty()) {
+                    InfoLine(
+                        stringResource(R.string.shader_manager_analysis_math),
+                        analysis.expensiveMath.entries.joinToString(", ") { "${it.key}×${it.value}" }
+                    )
+                }
+                if (analysis.repeatedExpressions.isNotEmpty()) {
+                    Text(
+                        modifier = Modifier.padding(top = 4.dp),
+                        text = stringResource(R.string.shader_manager_analysis_repeated),
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.Medium
+                    )
+                    analysis.repeatedExpressions.forEach { (expr, count) ->
+                        Text(
+                            text = "$count×  $expr",
+                            style = MaterialTheme.typography.labelSmall
+                        )
+                    }
+                }
+                if (analysis.glslVersions.isNotEmpty()) {
+                    InfoLine(
+                        stringResource(R.string.shader_manager_analysis_glsl),
+                        analysis.glslVersions.joinToString(", ")
+                    )
+                }
+            }
+
+            // Renderer shader cache status (read-only)
+            SectionCard(stringResource(R.string.shader_manager_section_cache)) {
+                InfoLine(
+                    stringResource(R.string.shader_manager_cache_glsl),
+                    viewModel.glslCacheMb?.let { "$it MB" }
+                        ?: stringResource(R.string.shader_manager_cache_default)
+                )
+                Text(
+                    modifier = Modifier.padding(top = 4.dp),
+                    text = stringResource(R.string.shader_manager_cache_note),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                )
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+        }
+    }
+}
+
+@Composable
+private fun ShaderOptionRow(
+    option: ShaderOption,
+    currentValue: String,
+    onSave: (String) -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 6.dp)
+    ) {
+        when (option.kind) {
+            ShaderOptionKind.BOOLEAN -> {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(text = option.label, style = MaterialTheme.typography.bodyMedium)
+                        option.comment?.let {
+                            Text(
+                                text = it,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                            )
+                        }
+                    }
+                    Checkbox(
+                        checked = currentValue.equals("true", true),
+                        onCheckedChange = { onSave(it.toString()) }
+                    )
+                }
+            }
+            ShaderOptionKind.SLIDER -> {
+                val values = option.values
+                val currentIndex = values.indexOf(currentValue).coerceAtLeast(0)
+                var dragValue by remember(option.name, currentValue) {
+                    mutableFloatStateOf(currentIndex.toFloat())
+                }
+                val selectedIndex = dragValue.roundToInt().coerceIn(0, (values.size - 1).coerceAtLeast(0))
+                Text(
+                    text = option.label + ": " + option.prefix + option.valueLabel(currentValue) + option.suffix,
+                    style = MaterialTheme.typography.bodyMedium
+                )
+                if (values.size > 1) {
+                    Slider(
+                        value = dragValue,
+                        valueRange = 0f..values.lastIndex.toFloat(),
+                        steps = (values.size - 2).coerceAtLeast(0),
+                        onValueChange = { dragValue = it },
+                        onValueChangeFinished = {
+                            onSave(values[selectedIndex.coerceIn(values.indices)])
+                        }
+                    )
+                }
+                option.comment?.let {
+                    Text(
+                        text = it,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                    )
+                }
+            }
+            ShaderOptionKind.CHOICE -> {
+                var expanded by remember { mutableStateOf(false) }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(text = option.label, style = MaterialTheme.typography.bodyMedium)
+                        option.comment?.let {
+                            Text(
+                                text = it,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                            )
+                        }
+                    }
+                    Box {
+                        TextButton(onClick = { expanded = true }) {
+                            Text(option.prefix + option.valueLabel(currentValue) + option.suffix)
+                        }
+                        DropdownMenu(
+                            expanded = expanded,
+                            onDismissRequest = { expanded = false }
+                        ) {
+                            option.values.forEach { value ->
+                                DropdownMenuItem(
+                                    text = {
+                                        Text(
+                                            (if (value == currentValue) "✓ " else "") +
+                                                option.valueLabel(value)
+                                        )
+                                    },
+                                    onClick = {
+                                        expanded = false
+                                        onSave(value)
+                                    }
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SectionCard(
+    title: String,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh
+    ) {
+        Column(
+            modifier = Modifier.padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(3.dp)
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold
+            )
+            Spacer(modifier = Modifier.height(2.dp))
+            content()
+        }
+    }
+}
+
+@Composable
+private fun InfoLine(label: String, value: String) {
+    Row(modifier = Modifier.fillMaxWidth()) {
+        Text(
+            modifier = Modifier.width(112.dp),
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+        )
+        Text(
+            modifier = Modifier.weight(1f),
+            text = value,
+            style = MaterialTheme.typography.bodySmall
+        )
+    }
+}
+
+@Composable
+private fun StatusBadge(text: String, color: Color) {
+    Surface(
+        shape = MaterialTheme.shapes.small,
+        color = color.copy(alpha = 0.18f),
+        contentColor = color
+    ) {
+        Text(
+            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+            text = text,
+            style = MaterialTheme.typography.labelSmall
+        )
+    }
+}
+
+@Composable
+private fun compatLabel(level: ShaderCompatibilityLevel): String = stringResource(
+    when (level) {
+        ShaderCompatibilityLevel.COMPATIBLE -> R.string.shader_compat_compatible
+        ShaderCompatibilityLevel.PARTIALLY_COMPATIBLE -> R.string.shader_compat_partial
+        ShaderCompatibilityLevel.INCOMPATIBLE -> R.string.shader_compat_incompatible
+        ShaderCompatibilityLevel.UNKNOWN -> R.string.shader_compat_unknown
+    }
+)
+
+@Composable
+private fun compatColor(level: ShaderCompatibilityLevel): Color = when (level) {
+    ShaderCompatibilityLevel.COMPATIBLE -> MaterialTheme.colorScheme.primary
+    ShaderCompatibilityLevel.PARTIALLY_COMPATIBLE -> MaterialTheme.colorScheme.tertiary
+    ShaderCompatibilityLevel.INCOMPATIBLE -> MaterialTheme.colorScheme.error
+    ShaderCompatibilityLevel.UNKNOWN -> MaterialTheme.colorScheme.outline
+}
+
+@Composable
+private fun checkStatusLabel(status: ShaderCheckStatus): String = stringResource(
+    when (status) {
+        ShaderCheckStatus.PASS -> R.string.shader_check_pass
+        ShaderCheckStatus.WARN -> R.string.shader_check_warn
+        ShaderCheckStatus.FAIL -> R.string.shader_check_fail
+        ShaderCheckStatus.UNKNOWN -> R.string.shader_check_unknown
+    }
+)
+
+@Composable
+private fun checkText(check: ShaderCheckItem): String {
+    val title = stringResource(
+        when (check.type) {
+            ShaderCheckType.PACK_ZIP -> R.string.shader_check_pack_zip
+            ShaderCheckType.SHADERS_DIR -> R.string.shader_check_shaders_dir
+            ShaderCheckType.MINECRAFT_VERSION -> R.string.shader_check_minecraft
+            ShaderCheckType.MOD_LOADER -> R.string.shader_check_loader
+            ShaderCheckType.IRIS_MOD -> R.string.shader_check_iris
+            ShaderCheckType.REQUIRED_FEATURES -> R.string.shader_check_features
+            ShaderCheckType.GLSL_VERSION -> R.string.shader_check_glsl
+            ShaderCheckType.OPENGL_REQUIREMENT -> R.string.shader_check_opengl
+            ShaderCheckType.RUNTIME_TEST -> R.string.shader_check_runtime
+        }
+    )
+    val extra = when (check.type) {
+        ShaderCheckType.PACK_ZIP -> check.arg
+        ShaderCheckType.MINECRAFT_VERSION -> check.arg
+        ShaderCheckType.MOD_LOADER -> check.arg.ifBlank { stringResource(R.string.shader_manager_loader_none) }
+        ShaderCheckType.IRIS_MOD -> check.arg.ifBlank { stringResource(R.string.shader_manager_iris_missing) }
+        ShaderCheckType.REQUIRED_FEATURES -> check.arg
+        ShaderCheckType.GLSL_VERSION -> check.arg.ifBlank { stringResource(R.string.shader_check_not_declared) }
+        ShaderCheckType.OPENGL_REQUIREMENT -> check.arg
+        ShaderCheckType.RUNTIME_TEST -> stringResource(R.string.shader_check_runtime_note)
+        ShaderCheckType.SHADERS_DIR -> ""
+    }
+    return if (extra.isBlank()) title else "$title: $extra"
+}
+
+@Composable
+private fun builtinLabel(profile: ShaderBuiltinProfile): String = stringResource(
+    when (profile) {
+        ShaderBuiltinProfile.PERFORMANCE -> R.string.shader_manager_profile_performance
+        ShaderBuiltinProfile.BALANCED -> R.string.shader_manager_profile_balanced
+        ShaderBuiltinProfile.QUALITY -> R.string.shader_manager_profile_quality
+    }
+)

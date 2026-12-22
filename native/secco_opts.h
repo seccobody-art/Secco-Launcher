@@ -27,6 +27,18 @@ enum {
     SECCO_OPT_STATE = 11,    // skip repeated depth/blend/cull/scissor/clear state calls
     SECCO_OPT_PERSIST = 12,  // persistent-mapped internal upload ring (needs EXT_buffer_storage)
     SECCO_OPT_ARENA = 13,    // single large arena for internal command/index uploads
+    // Upload and texture optimizations (category 2). All default to OFF.
+    SECCO_OPT_TEXREDUNDANT = 14,  // skip glTexSubImage2D when identical pixels are re-uploaded
+    SECCO_OPT_BUFORPHAN = 15,     // orphan existing buffers on glBufferData to avoid GPU stalls
+    // Upload budget (category 3). Default OFF.
+    SECCO_OPT_UPLOADBUDGET = 16,  // per-frame upload byte budget with deferred replay
+    // Frame limiter (category 5). Default OFF.
+    SECCO_OPT_FPSLIMIT = 17,      // sleep in the swap path to hold the target FPS
+    // Memory management (category 8). All default to OFF.
+    SECCO_OPT_MEMPOOL = 18,       // native slab allocator for fixed-size renderer records
+    SECCO_OPT_ZERODRAW = 19,      // reuse render-path scratch buffers instead of per-call vectors
+    SECCO_OPT_MEMCLEAN = 20,      // safe idle trim of empty native slabs at frame boundary
+    SECCO_OPT_MEMBUDGET = 21,     // track GPU allocation estimate and apply a soft budget
 };
 
 enum {
@@ -47,10 +59,32 @@ extern "C" {
 void secco_opts_init(void);
 uint32_t secco_opts_mask(void);
 int secco_opt_enabled(int bit);
+// Target FPS from config.json (30, 45 or 60). Returns 0 when the limiter is off.
+int secco_fps_limit_target(void);
 void secco_opts_log(void);
 void secco_stat_total(int kind);
 void secco_stat_skip(int kind);
 void secco_stats_reset(void);
+
+// Telemetry counters for renderer call usage. These are measurement only:
+// they do not change GL behavior. All are thread-safe atomics.
+void secco_tel_mdi_call(void);
+void secco_tel_mdi_served(void);
+void secco_tel_mdi_fallback_total(void);
+void secco_tel_mdi_fallback_no_ibo(void);
+void secco_tel_mdi_fallback_probe(void);
+void secco_tel_mdi_fallback_alloc(void);
+void secco_tel_mdi_backend(int backend);
+void secco_tel_buf_orphan(void);
+void secco_tel_buf_reuse(void);
+void secco_tel_tex_bind_total(void);
+void secco_tel_tex_bind_skipped(void);
+void secco_tel_tex_upload_total(void);
+void secco_tel_tex_upload_skipped_redundant(void);
+void secco_tel_tex_upload_skipped_zero(void);
+void secco_tel_state_total(void);
+void secco_tel_context_reset(void);
+void secco_telemetry_reset(void);
 
 // Returns a JSON string with counters and memory readings. Exported.
 const char* mg_secco_get_stats(void);

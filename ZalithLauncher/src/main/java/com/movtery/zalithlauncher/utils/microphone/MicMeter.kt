@@ -100,7 +100,7 @@ class MicMeter {
 
                             onLevelUpdate(level)
                         }
-                        delay(50L.milliseconds)
+                        delay(100L.milliseconds)
                     } catch (_: CancellationException) {
                         break
                     }

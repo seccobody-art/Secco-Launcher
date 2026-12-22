@@ -24,6 +24,7 @@ package com.movtery.zalithlauncher.game.renderer.renderers
 
 import com.movtery.zalithlauncher.R
 import com.movtery.zalithlauncher.game.renderer.ConfigurableRenderer
+import com.movtery.zalithlauncher.game.renderer.config.ConfigEntryState
 import com.movtery.zalithlauncher.game.renderer.config.ConfigScalar
 import com.movtery.zalithlauncher.game.renderer.config.ConfigTarget
 import com.movtery.zalithlauncher.game.renderer.config.ResolvedRendererConfig
@@ -38,11 +39,105 @@ import java.nio.file.StandardCopyOption
 
 private const val TAG = "SeccoRenderer"
 
+private const val SECCO_PRESET_ID = "seccoPreset"
+private const val SECCO_PRESET_CUSTOM = 0
+
 object SeccoRenderer : ConfigurableRenderer {
+    private val seccoOptIds = listOf(
+        "seccoOptVao", "seccoOptFbo", "seccoOptBuffer", "seccoOptUniform",
+        "seccoOptTexSub", "seccoOptClear", "seccoOptDraw", "seccoOptMdi",
+        "seccoOptState", "seccoOptPersistent", "seccoOptArena",
+        "seccoOptTexRedundant", "seccoOptBufOrphan", "seccoOptUploadBudget"
+    )
+
+    private fun enabledOpts(vararg enabled: String): Map<String, ConfigScalar> {
+        val on = enabled.toSet()
+        return seccoOptIds.associateWith { ConfigScalar.BooleanValue(it in on) }
+    }
+
+    private fun preset(
+        enabled: Array<out String>,
+        fsr1: Int,
+        glslCacheMb: Int,
+        fpsLimit: Boolean = false,
+        fpsTarget: Int = 60
+    ): Map<String, ConfigScalar> = enabledOpts(*enabled) + mapOf(
+        "seccoOptFpsLimit" to ConfigScalar.BooleanValue(fpsLimit),
+        "seccoFpsTarget" to ConfigScalar.IntValue(fpsTarget),
+        "fsr1Setting" to ConfigScalar.IntValue(fsr1),
+        "maxGlslCacheSize" to ConfigScalar.IntValue(glslCacheMb)
+    )
+
+    /** Preset -> values for existing, supported Secco renderer settings only. */
+    private val presets: Map<String, Map<String, ConfigScalar>> = mapOf(
+        // Low power profile: 30 FPS cap, FSR1 off, all Secco optimizations off.
+        "1" to preset(emptyArray<String>(), fsr1 = 0, glslCacheMb = 8, fpsLimit = true, fpsTarget = 30),
+        "2" to preset(
+            arrayOf("seccoOptVao", "seccoOptFbo", "seccoOptBuffer", "seccoOptTexSub", "seccoOptClear", "seccoOptDraw"),
+            fsr1 = 0, glslCacheMb = 16
+        ),
+        "3" to preset(
+            arrayOf(
+                "seccoOptVao", "seccoOptFbo", "seccoOptBuffer", "seccoOptUniform", "seccoOptTexSub",
+                "seccoOptClear", "seccoOptDraw", "seccoOptState", "seccoOptTexRedundant",
+                "seccoOptBufOrphan", "seccoOptUploadBudget"
+            ),
+            fsr1 = 2, glslCacheMb = 32
+        ),
+        "4" to preset(
+            seccoOptIds.toTypedArray(), fsr1 = 3, glslCacheMb = 48
+        ),
+        "5" to preset(
+            seccoOptIds.toTypedArray(), fsr1 = 1, glslCacheMb = 64
+        )
+    )
+
+    private var applyingPreset = false
+
     override val configSpec = rendererConfigSpec {
         fixedEnv(
             "LIBGL_ES" to "3",
             "LIBGL_EGL" to "libseccoglues.so"
+        )
+        choice(
+            id = SECCO_PRESET_ID,
+            title = R.string.renderer_config_secco_preset_title,
+            description = R.string.renderer_config_secco_preset_desc,
+            default = SECCO_PRESET_CUSTOM,
+            target = ConfigTarget.JsonField(SECCO_PRESET_ID),
+            options = {
+                option(SECCO_PRESET_CUSTOM, R.string.renderer_config_secco_preset_custom)
+                option(1, R.string.renderer_config_secco_preset_potato)
+                option(2, R.string.renderer_config_secco_preset_low)
+                option(3, R.string.renderer_config_secco_preset_balanced)
+                option(4, R.string.renderer_config_secco_preset_high)
+                option(5, R.string.renderer_config_secco_preset_ultra)
+            }
+        )
+        switch(
+            id = "seccoOptFpsLimit",
+            title = R.string.renderer_config_secco_opt_fpslimit_title,
+            description = R.string.renderer_config_secco_opt_fpslimit_desc,
+            default = false,
+            target = ConfigTarget.JsonField("seccoOptFpsLimit")
+        )
+        choice(
+            id = "seccoFpsTarget",
+            title = R.string.renderer_config_secco_fps_target_title,
+            description = R.string.renderer_config_secco_fps_target_desc,
+            default = 60,
+            target = ConfigTarget.JsonField("seccoFpsTarget")
+        ) {
+            option(30, "30 FPS")
+            option(45, "45 FPS")
+            option(60, "60 FPS")
+        }
+        switch(
+            id = "seccoVsync",
+            title = R.string.renderer_config_secco_vsync_title,
+            description = R.string.renderer_config_secco_vsync_desc,
+            default = false,
+            target = ConfigTarget.Environment("POJAV_VSYNC_IN_ZINK")
         )
         switch(
             id = "sfpewLayer",
@@ -335,6 +430,92 @@ object SeccoRenderer : ConfigurableRenderer {
             default = false,
             target = ConfigTarget.JsonField("seccoOptArena")
         )
+        switch(
+            id = "seccoOptTexRedundant",
+            title = R.string.renderer_config_secco_opt_texredundant_title,
+            description = R.string.renderer_config_secco_opt_texredundant_desc,
+            default = false,
+            target = ConfigTarget.JsonField("seccoOptTexRedundant")
+        )
+        switch(
+            id = "seccoOptBufOrphan",
+            title = R.string.renderer_config_secco_opt_buforphan_title,
+            description = R.string.renderer_config_secco_opt_buforphan_desc,
+            default = false,
+            target = ConfigTarget.JsonField("seccoOptBufOrphan")
+        )
+        switch(
+            id = "seccoOptUploadBudget",
+            title = R.string.renderer_config_secco_opt_uploadbudget_title,
+            description = R.string.renderer_config_secco_opt_uploadbudget_desc,
+            default = false,
+            target = ConfigTarget.JsonField("seccoOptUploadBudget")
+        )
+        switch(
+            id = "seccoOptMemPool",
+            title = R.string.renderer_config_secco_opt_mempool_title,
+            description = R.string.renderer_config_secco_opt_mempool_desc,
+            default = false,
+            target = ConfigTarget.JsonField("seccoOptMemPool")
+        )
+        switch(
+            id = "seccoOptZeroAlloc",
+            title = R.string.renderer_config_secco_opt_zeroalloc_title,
+            description = R.string.renderer_config_secco_opt_zeroalloc_desc,
+            default = false,
+            target = ConfigTarget.JsonField("seccoOptZeroAlloc")
+        )
+        switch(
+            id = "seccoOptMemClean",
+            title = R.string.renderer_config_secco_opt_memclean_title,
+            description = R.string.renderer_config_secco_opt_memclean_desc,
+            default = false,
+            target = ConfigTarget.JsonField("seccoOptMemClean")
+        )
+        switch(
+            id = "seccoOptMemBudget",
+            title = R.string.renderer_config_secco_opt_membudget_title,
+            description = R.string.renderer_config_secco_opt_membudget_desc,
+            default = false,
+            target = ConfigTarget.JsonField("seccoOptMemBudget")
+        )
+        number(
+            id = "seccoMemBudgetMb",
+            title = R.string.renderer_config_secco_mem_budget_mb_title,
+            description = R.string.renderer_config_secco_mem_budget_mb_desc,
+            defaultValue = ConfigScalar.IntValue(256),
+            emptyValue = ConfigScalar.IntValue(-1),
+            min = 32.0,
+            max = 8192.0,
+            target = ConfigTarget.JsonField("seccoMemBudgetMb")
+        )
+    }
+
+    override fun onConfigValueChanged(state: ConfigEntryState, value: ConfigScalar, states: List<ConfigEntryState>) {
+        if (state.entry.id == SECCO_PRESET_ID) {
+            if (applyingPreset) return
+            val preset = presets[value.asString()] ?: return
+            val byId = states.associateBy { it.entry.id }
+            applyingPreset = true
+            try {
+                preset.forEach { (id, scalar) -> byId[id]?.saveValue(scalar) }
+            } finally {
+                applyingPreset = false
+            }
+            return
+        }
+        if (applyingPreset) return
+        // A manual change after a preset keeps the manual value and marks the
+        // preset as Custom, so the dialog shows the real state.
+        val presetState = states.firstOrNull { it.entry.id == SECCO_PRESET_ID } ?: return
+        if (presetState.value.asString() != SECCO_PRESET_CUSTOM.toString()) {
+            applyingPreset = true
+            try {
+                presetState.saveValue(ConfigScalar.IntValue(SECCO_PRESET_CUSTOM))
+            } finally {
+                applyingPreset = false
+            }
+        }
     }
 
     override val legacyConfigKeys: List<String> = listOf("builtin:seccorenderer")

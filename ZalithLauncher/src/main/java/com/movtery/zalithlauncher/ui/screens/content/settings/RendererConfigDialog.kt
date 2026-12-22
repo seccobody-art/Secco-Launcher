@@ -119,7 +119,8 @@ fun RendererConfigDialog(
             RendererConfigSession(
                 rendererId = rendererId,
                 spec = renderer.configSpec,
-                localStore = versionStore ?: GlobalRendererConfigStore
+                localStore = versionStore ?: GlobalRendererConfigStore,
+                onValueChanged = renderer::onConfigValueChanged
             )
         }
     }

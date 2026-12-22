@@ -7,10 +7,14 @@
 #include "../includes.h"
 #include "../gl/log.h"
 #include "../gl/secco_ring.h"
+#include "../gl/secco_budget.h"
 #include "../gl/secco_state.h"
+#include "../gl/secco_leak.h"
 #include "../gles/loader.h"
 
 #include <atomic>
+#include <jni.h>
+#include <mutex>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -19,12 +23,33 @@
 #define GL_PARAMETER_BUFFER 0x80EE
 #endif
 
+extern "C" void mg_secco_texred_reset(void);
+
 namespace {
 std::atomic<uint32_t> g_mask{0};
 std::atomic<uint64_t> g_total[SECCO_STAT_COUNT];
 std::atomic<uint64_t> g_skipped[SECCO_STAT_COUNT];
 std::atomic<bool> g_inited{false};
 std::atomic<uint32_t> g_memlog_draws{0};
+
+// Telemetry atomics (measurement only).
+static std::mutex g_secco_stats_mutex;
+std::atomic<uint64_t> g_mdi_calls_total{0};
+std::atomic<uint64_t> g_mdi_calls_served{0};
+std::atomic<uint64_t> g_mdi_fallback_total{0};
+std::atomic<uint64_t> g_mdi_fallback_no_ibo{0};
+std::atomic<uint64_t> g_mdi_fallback_probe{0};
+std::atomic<uint64_t> g_mdi_fallback_alloc{0};
+std::atomic<uint64_t> g_mdi_backend_use[8]{};
+std::atomic<uint64_t> g_buf_orphan_count{0};
+std::atomic<uint64_t> g_buf_reuse_count{0};
+std::atomic<uint64_t> g_tex_bind_total{0};
+std::atomic<uint64_t> g_tex_bind_skipped{0};
+std::atomic<uint64_t> g_tex_upload_total{0};
+std::atomic<uint64_t> g_tex_upload_skipped_redundant{0};
+std::atomic<uint64_t> g_tex_upload_skipped_zero{0};
+std::atomic<uint64_t> g_state_calls_total{0};
+std::atomic<uint64_t> g_context_reset_count{0};
 
 // Driver-side shadows. They are valid only while all binds go through the
 // tracked functions. Every raw bind invalidates the matching shadow.
@@ -54,8 +79,11 @@ int env_flag(int bit)
         "seccoOptTexSub", "seccoOptClear", "seccoOptDraw", "seccoOptMemLog",
         "seccoOptProf", "seccoOptGpuTimer",
         "seccoOptMdi", "seccoOptState", "seccoOptPersistent", "seccoOptArena",
+        "seccoOptTexRedundant", "seccoOptBufOrphan", "seccoOptUploadBudget",
+        "seccoOptFpsLimit",
+        "seccoOptMemPool", "seccoOptZeroAlloc", "seccoOptMemClean", "seccoOptMemBudget",
     };
-    if (bit < 0 || bit >= 14) return 0;
+    if (bit < 0 || bit >= 22) return 0;
     int v = secco_config_get_flag(keys[bit]);
     return v > 0 ? 1 : 0;
 }
@@ -103,10 +131,11 @@ extern "C" void secco_opts_init(void)
 {
     if (g_inited.exchange(true)) return;
     uint32_t mask = 0;
-    for (int bit = 0; bit < 14; ++bit) {
+    for (int bit = 0; bit < 22; ++bit) {
         if (env_flag(bit)) mask |= (1u << bit);
     }
     g_mask.store(mask);
+    secco_leak_init();
     for (int i = 0; i < SECCO_STAT_COUNT; ++i) {
         g_total[i].store(0);
         g_skipped[i].store(0);
@@ -123,7 +152,29 @@ extern "C" uint32_t secco_opts_mask(void)
 extern "C" int secco_opt_enabled(int bit)
 {
     if (bit < 0 || bit > 31) return 0;
+    // Capability gating (feature 269): turn off features the driver cannot
+    // provide, even when config/env asked for them, so unsupported options fall
+    // back to safe defaults instead of running on unsupported hardware.
+    if (g_gles_caps.major != 0) {
+        if (bit == SECCO_OPT_MDI) {
+            if (!(g_gles_caps.GL_EXT_multi_draw_indirect && GLES.glMultiDrawElementsIndirectEXT != nullptr)) return 0;
+        }
+        if (bit == SECCO_OPT_PERSIST || bit == SECCO_OPT_ARENA) {
+            if (!(g_gles_caps.GL_EXT_buffer_storage && GLES.glBufferStorageEXT != nullptr)) return 0;
+        }
+        if (bit == SECCO_OPT_GPUTIMER) {
+            if (!(g_gles_caps.GL_EXT_disjoint_timer_query && GLES.glGenQueries != nullptr)) return 0;
+        }
+    }
     return (secco_opts_mask() >> bit) & 1u;
+}
+
+extern "C" int secco_fps_limit_target(void)
+{
+    if (!secco_opt_enabled(SECCO_OPT_FPSLIMIT)) return 0;
+    int target = config_get_int(const_cast<char*>("seccoFpsTarget"));
+    if (target == 30 || target == 45 || target == 60) return target;
+    return 60; // missing or invalid target while the limiter is on
 }
 
 extern "C" void secco_opts_log(void)
@@ -131,14 +182,20 @@ extern "C" void secco_opts_log(void)
     uint32_t m = secco_opts_mask();
     __android_log_print(ANDROID_LOG_INFO, RENDERERNAME,
                         "[secco] opts=0x%x vao=%u fbo=%u buffer=%u uniform=%u texsub=%u clear=%u draw=%u memlog=%u "
-                        "prof=%u gputimer=%u mdi=%u state=%u persistent=%u arena=%u",
+                        "prof=%u gputimer=%u mdi=%u state=%u persistent=%u arena=%u texredundant=%u buforphan=%u uploadbudget=%u "
+                        "fpslimit=%u fps_target=%d mempool=%u zeroalloc=%u memclean=%u membudget=%u",
                         m, (m >> SECCO_OPT_VAO) & 1u, (m >> SECCO_OPT_FBO) & 1u,
                         (m >> SECCO_OPT_BUFFER) & 1u, (m >> SECCO_OPT_UNIFORM) & 1u,
                         (m >> SECCO_OPT_TEXSUB) & 1u, (m >> SECCO_OPT_CLEAR) & 1u,
                         (m >> SECCO_OPT_DRAW) & 1u, (m >> SECCO_OPT_MEMLOG) & 1u,
                         (m >> SECCO_OPT_PROF) & 1u, (m >> SECCO_OPT_GPUTIMER) & 1u,
                         (m >> SECCO_OPT_MDI) & 1u, (m >> SECCO_OPT_STATE) & 1u,
-                        (m >> SECCO_OPT_PERSIST) & 1u, (m >> SECCO_OPT_ARENA) & 1u);
+                        (m >> SECCO_OPT_PERSIST) & 1u, (m >> SECCO_OPT_ARENA) & 1u,
+                        (m >> SECCO_OPT_TEXREDUNDANT) & 1u, (m >> SECCO_OPT_BUFORPHAN) & 1u,
+                        (m >> SECCO_OPT_UPLOADBUDGET) & 1u, (m >> SECCO_OPT_FPSLIMIT) & 1u,
+                        secco_fps_limit_target(),
+                        (m >> SECCO_OPT_MEMPOOL) & 1u, (m >> SECCO_OPT_ZERODRAW) & 1u,
+                        (m >> SECCO_OPT_MEMCLEAN) & 1u, (m >> SECCO_OPT_MEMBUDGET) & 1u);
 }
 
 extern "C" void secco_stat_total(int kind)
@@ -162,16 +219,58 @@ extern "C" void secco_stats_reset(void)
     }
     g_memlog_draws.store(0);
     secco_prof_reset();
+    secco_telemetry_reset();
+}
+
+extern "C" void secco_tel_mdi_call(void) { g_mdi_calls_total.fetch_add(1, std::memory_order_relaxed); }
+extern "C" void secco_tel_mdi_served(void) { g_mdi_calls_served.fetch_add(1, std::memory_order_relaxed); }
+extern "C" void secco_tel_mdi_fallback_total(void) { g_mdi_fallback_total.fetch_add(1, std::memory_order_relaxed); }
+extern "C" void secco_tel_mdi_fallback_no_ibo(void) { g_mdi_fallback_no_ibo.fetch_add(1, std::memory_order_relaxed); }
+extern "C" void secco_tel_mdi_fallback_probe(void) { g_mdi_fallback_probe.fetch_add(1, std::memory_order_relaxed); }
+extern "C" void secco_tel_mdi_fallback_alloc(void) { g_mdi_fallback_alloc.fetch_add(1, std::memory_order_relaxed); }
+extern "C" void secco_tel_mdi_backend(int backend) {
+    if (backend < 0 || backend >= 8) return;
+    g_mdi_backend_use[backend].fetch_add(1, std::memory_order_relaxed);
+}
+extern "C" void secco_tel_buf_orphan(void) { g_buf_orphan_count.fetch_add(1, std::memory_order_relaxed); }
+extern "C" void secco_tel_buf_reuse(void) { g_buf_reuse_count.fetch_add(1, std::memory_order_relaxed); }
+extern "C" void secco_tel_tex_bind_total(void) { g_tex_bind_total.fetch_add(1, std::memory_order_relaxed); }
+extern "C" void secco_tel_tex_bind_skipped(void) { g_tex_bind_skipped.fetch_add(1, std::memory_order_relaxed); }
+extern "C" void secco_tel_tex_upload_total(void) { g_tex_upload_total.fetch_add(1, std::memory_order_relaxed); }
+extern "C" void secco_tel_tex_upload_skipped_redundant(void) { g_tex_upload_skipped_redundant.fetch_add(1, std::memory_order_relaxed); }
+extern "C" void secco_tel_tex_upload_skipped_zero(void) { g_tex_upload_skipped_zero.fetch_add(1, std::memory_order_relaxed); }
+extern "C" void secco_tel_state_total(void) { g_state_calls_total.fetch_add(1, std::memory_order_relaxed); }
+extern "C" void secco_tel_context_reset(void) { g_context_reset_count.fetch_add(1, std::memory_order_relaxed); }
+extern "C" void secco_telemetry_reset(void) {
+    g_mdi_calls_total.store(0);
+    g_mdi_calls_served.store(0);
+    g_mdi_fallback_total.store(0);
+    g_mdi_fallback_no_ibo.store(0);
+    g_mdi_fallback_probe.store(0);
+    g_mdi_fallback_alloc.store(0);
+    for (int i = 0; i < 8; ++i) g_mdi_backend_use[i].store(0);
+    g_buf_orphan_count.store(0);
+    g_buf_reuse_count.store(0);
+    g_tex_bind_total.store(0);
+    g_tex_bind_skipped.store(0);
+    g_tex_upload_total.store(0);
+    g_tex_upload_skipped_redundant.store(0);
+    g_tex_upload_skipped_zero.store(0);
+    g_state_calls_total.store(0);
+    g_context_reset_count.store(0);
 }
 
 extern "C" __attribute__((visibility("default"))) const char* mg_secco_get_stats(void)
 {
-    static char out[1400];
+    std::lock_guard<std::mutex> lock(g_secco_stats_mutex);
+    static char out[8192];
     unsigned long long rss = 0, hwm = 0, vm = 0, threads = 0;
     read_mem("VmRSS:", &rss);
     read_mem("VmHWM:", &hwm);
     read_mem("VmSize:", &vm);
     read_mem("Threads:", &threads);
+    unsigned long long mdi_backend[8];
+    for (int i = 0; i < 8; ++i) mdi_backend[i] = g_mdi_backend_use[i].load();
     snprintf(out, sizeof(out),
              "{\"opts\":%u,"
              "\"vao_total\":%llu,\"vao_skipped\":%llu,"
@@ -181,7 +280,16 @@ extern "C" __attribute__((visibility("default"))) const char* mg_secco_get_stats
              "\"texsub_total\":%llu,\"texsub_skipped\":%llu,"
              "\"clear_total\":%llu,\"clear_skipped\":%llu,"
              "\"draw_total\":%llu,\"draw_skipped\":%llu,"
-             "\"rss_kb\":%llu,\"hwm_kb\":%llu,\"vm_kb\":%llu,\"threads\":%llu}",
+             "\"rss_kb\":%llu,\"hwm_kb\":%llu,\"vm_kb\":%llu,\"threads\":%llu,"
+             "\"mdi_calls_total\":%llu,\"mdi_calls_served\":%llu,\"mdi_fallback_total\":%llu,"
+             "\"mdi_fallback_no_ibo\":%llu,\"mdi_fallback_probe\":%llu,\"mdi_fallback_alloc\":%llu,"
+             "\"mdi_backend_unroll\":%llu,\"mdi_backend_basevertex\":%llu,\"mdi_backend_indirect\":%llu,"
+             "\"mdi_backend_multiarrays\":%llu,\"mdi_backend_multibasevertex\":%llu,\"mdi_backend_multiindirect\":%llu,"
+             "\"mdi_backend_compute\":%llu,"
+             "\"buf_orphan_count\":%llu,\"buf_reuse_count\":%llu,"
+             "\"tex_bind_total\":%llu,\"tex_bind_skipped\":%llu,"
+             "\"tex_upload_total\":%llu,\"tex_upload_skipped_redundant\":%llu,\"tex_upload_skipped_zero\":%llu,"
+             "\"state_calls_total\":%llu,\"context_reset_count\":%llu}",
              secco_opts_mask(),
              (unsigned long long)g_total[SECCO_STAT_VAO].load(),
              (unsigned long long)g_skipped[SECCO_STAT_VAO].load(),
@@ -197,12 +305,31 @@ extern "C" __attribute__((visibility("default"))) const char* mg_secco_get_stats
              (unsigned long long)g_skipped[SECCO_STAT_CLEAR].load(),
              (unsigned long long)g_total[SECCO_STAT_DRAW].load(),
              (unsigned long long)g_skipped[SECCO_STAT_DRAW].load(),
-             rss, hwm, vm, threads);
+             rss, hwm, vm, threads,
+             (unsigned long long)g_mdi_calls_total.load(),
+             (unsigned long long)g_mdi_calls_served.load(),
+             (unsigned long long)g_mdi_fallback_total.load(),
+             (unsigned long long)g_mdi_fallback_no_ibo.load(),
+             (unsigned long long)g_mdi_fallback_probe.load(),
+             (unsigned long long)g_mdi_fallback_alloc.load(),
+             mdi_backend[1], mdi_backend[2], mdi_backend[3],
+             mdi_backend[4], mdi_backend[5], mdi_backend[6],
+             mdi_backend[7],
+             (unsigned long long)g_buf_orphan_count.load(),
+             (unsigned long long)g_buf_reuse_count.load(),
+             (unsigned long long)g_tex_bind_total.load(),
+             (unsigned long long)g_tex_bind_skipped.load(),
+             (unsigned long long)g_tex_upload_total.load(),
+             (unsigned long long)g_tex_upload_skipped_redundant.load(),
+             (unsigned long long)g_tex_upload_skipped_zero.load(),
+             (unsigned long long)g_state_calls_total.load(),
+             (unsigned long long)g_context_reset_count.load());
     return out;
 }
 
 void secco_context_reset(void)
 {
+    secco_tel_context_reset();
     g_vao_valid = 0;
     g_fbo_draw_valid = 0;
     g_fbo_read_valid = 0;
@@ -212,10 +339,15 @@ void secco_context_reset(void)
     secco_prof_context_reset();
     secco_ring_context_reset();
     secco_state_reset();
+    mg_secco_texred_reset();
+    secco_budget_context_reset();
+    secco_leak_context_lost();
 }
+
 
 extern "C" __attribute__((visibility("default"))) const char* mg_secco_get_caps(void)
 {
+    std::lock_guard<std::mutex> lock(g_secco_stats_mutex);
     static char out[1400];
     const int major = g_gles_caps.major;
     const int minor = g_gles_caps.minor;
@@ -341,4 +473,21 @@ void secco_raw_buffer_bind(unsigned int target)
             g_buf_shadow[i].real = 0;
         }
     }
+}
+
+extern "C" JNIEXPORT jstring JNICALL
+Java_com_movtery_zalithlauncher_utils_device_SeccoTelemetry_nativeGetStats(JNIEnv* env, jclass) {
+    const char* s = mg_secco_get_stats();
+    return env->NewStringUTF(s ? s : "");
+}
+
+extern "C" JNIEXPORT jstring JNICALL
+Java_com_movtery_zalithlauncher_utils_device_SeccoTelemetry_nativeGetCaps(JNIEnv* env, jclass) {
+    const char* s = mg_secco_get_caps();
+    return env->NewStringUTF(s ? s : "");
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_movtery_zalithlauncher_utils_device_SeccoTelemetry_nativeResetStats(JNIEnv*, jclass) {
+    secco_stats_reset();
 }

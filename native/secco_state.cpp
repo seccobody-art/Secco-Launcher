@@ -11,6 +11,7 @@ constexpr size_t kMaxBytes = 16;
 
 struct state_cache_t {
     unsigned char valid[SECCO_STATE_SLOT_COUNT];
+    unsigned char sizes[SECCO_STATE_SLOT_COUNT];
     unsigned char data[SECCO_STATE_SLOT_COUNT][kMaxBytes];
 };
 
@@ -22,12 +23,13 @@ std::atomic<unsigned long long> g_skips{0};
 
 extern "C" int secco_state_skip(int slot, const void* value, size_t size)
 {
-    if (slot < 0 || slot >= SECCO_STATE_SLOT_COUNT || size > kMaxBytes) return 0;
-    if (t_cache.valid[slot] && memcmp(t_cache.data[slot], value, size) == 0) {
+    if (slot < 0 || slot >= SECCO_STATE_SLOT_COUNT || size == 0 || size > kMaxBytes) return 0;
+    if (t_cache.valid[slot] && t_cache.sizes[slot] == size && memcmp(t_cache.data[slot], value, size) == 0) {
         g_skips.fetch_add(1, std::memory_order_relaxed);
         return 1;
     }
     memcpy(t_cache.data[slot], value, size);
+    t_cache.sizes[slot] = static_cast<unsigned char>(size);
     t_cache.valid[slot] = 1;
     return 0;
 }
