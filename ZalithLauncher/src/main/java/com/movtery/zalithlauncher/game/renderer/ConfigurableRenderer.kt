@@ -19,6 +19,8 @@
 package com.movtery.zalithlauncher.game.renderer
 
 import androidx.annotation.WorkerThread
+import com.movtery.zalithlauncher.game.renderer.config.ConfigEntryState
+import com.movtery.zalithlauncher.game.renderer.config.ConfigScalar
 import com.movtery.zalithlauncher.game.renderer.config.GlobalRendererConfigStore
 import com.movtery.zalithlauncher.game.renderer.config.RendererConfigSpec
 import com.movtery.zalithlauncher.game.renderer.config.ResolvedRendererConfig
@@ -37,6 +39,10 @@ interface ConfigurableRenderer : RendererInterface {
 
     @WorkerThread
     fun getConfiguredEnv(config: ResolvedRendererConfig): Map<String, String> = config.environment
+
+    /** Called after a value is saved in the renderer config dialog. A renderer can
+     * use this to apply a preset to the other entries. */
+    fun onConfigValueChanged(state: ConfigEntryState, value: ConfigScalar, states: List<ConfigEntryState>) {}
 
     override fun getRendererEnv(): Lazy<Map<String, String>> = lazy {
         getConfiguredEnv(resolveRendererConfig(getUniqueIdentifier(), configSpec))
