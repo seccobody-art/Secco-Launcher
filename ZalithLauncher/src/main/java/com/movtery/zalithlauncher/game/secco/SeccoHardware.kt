@@ -20,6 +20,8 @@ package com.movtery.zalithlauncher.game.secco
 
 import android.app.ActivityManager
 import android.content.Context
+import android.os.Build
+import android.os.PowerManager
 import com.movtery.zalithlauncher.game.performance.DeviceProfile
 import com.movtery.zalithlauncher.game.performance.DeviceProfiler
 import com.movtery.zalithlauncher.game.performance.GpuFamily
@@ -137,6 +139,10 @@ data class SeccoHardwareReport(
     val vulkan: SeccoVulkanInfo,
     val minecraftHeap: SeccoMinecraftHeap,
     val activeRenderer: SeccoRendererInfo,
+    /** True when Android battery saver is on and may limit CPU/GPU performance */
+    val powerSaveMode: Boolean,
+    /** True when Android restricts background activity for this app */
+    val backgroundRestricted: Boolean,
     val scannedAtMs: Long
 )
 
@@ -186,8 +192,21 @@ object SeccoHardware {
             vulkan = vulkan,
             minecraftHeap = readMinecraftHeap(context, version, profile, ram),
             activeRenderer = readActiveRenderer(version),
+            powerSaveMode = readPowerSaveMode(context),
+            backgroundRestricted = readBackgroundRestricted(context),
             scannedAtMs = System.currentTimeMillis()
         )
+    }
+
+    private fun readPowerSaveMode(context: Context): Boolean {
+        val pm = context.getSystemService(Context.POWER_SERVICE) as? PowerManager ?: return false
+        return runCatching { pm.isPowerSaveMode }.getOrDefault(false)
+    }
+
+    private fun readBackgroundRestricted(context: Context): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return false
+        val am = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager ?: return false
+        return runCatching { am.isBackgroundRestricted }.getOrDefault(false)
     }
 
     fun readRam(context: Context): SeccoRamSnapshot {
