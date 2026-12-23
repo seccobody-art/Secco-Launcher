@@ -33,6 +33,7 @@ import com.movtery.zalithlauncher.components.Components
 import com.movtery.zalithlauncher.components.InstallableItem
 import com.movtery.zalithlauncher.components.UnpackComponentsTask
 import com.movtery.zalithlauncher.context.GlobalContext
+import com.movtery.zalithlauncher.game.diagnostics.CrashDiagnostics
 import com.movtery.zalithlauncher.game.multirt.Runtime
 import com.movtery.zalithlauncher.game.multirt.RuntimesManager
 import com.movtery.zalithlauncher.game.path.getGameHome
@@ -138,15 +139,21 @@ abstract class Launcher(
     ): Int {
         ZLNativeInvoker.staticLauncher = this
 
+        CrashDiagnostics.stage("JVM_LAUNCH_PREPARE", "runtime=$runtimeHome")
         ZLBridge.setLdLibraryPath(getRuntimeLibraryPath())
 
         LoggerBridge.appendTitle("Env Map")
         setEnv(screenSize)
+        CrashDiagnostics.stage("ENV_SET_DONE")
 
         LoggerBridge.appendTitle("DLOPEN Java Runtime")
+        CrashDiagnostics.stage("JAVA_RUNTIME_DLOPEN_START")
         dlopenJavaRuntime()
+        CrashDiagnostics.stage("JAVA_RUNTIME_DLOPEN_DONE")
 
+        CrashDiagnostics.stage("RENDERER_ENGINE_DLOPEN_START")
         dlopenEngine()
+        CrashDiagnostics.stage("RENDERER_ENGINE_DLOPEN_DONE")
 
         return launchJavaVM(
             context = context,
@@ -195,7 +202,14 @@ abstract class Launcher(
         ZLBridge.initializeGameExitHook()
         ZLBridge.chdir(chdir())
 
+        CrashDiagnostics.stage("JAVA_PROCESS_START", "in-process JVM runtime=$runtimeHome")
+        val jvmStartTime = System.currentTimeMillis()
         val exitCode = VMLauncher.launchJVM(args.toTypedArray())
+        CrashDiagnostics.stage(
+            "JAVA_PROCESS_EXIT",
+            "exitCode=$exitCode elapsedMs=${System.currentTimeMillis() - jvmStartTime}"
+        )
+        CrashDiagnostics.onJvmExit(exitCode, false)
         LoggerBridge.append("Java Exit code: $exitCode")
         return exitCode
     }

@@ -82,6 +82,7 @@ class ZLApplication : Application(), SingletonImageLoader.Factory {
             ) { t ->
                 Logger.error("AppCrash", "An exception occurred while saving the crash report", t)
             }
+            runCatching { com.movtery.zalithlauncher.game.diagnostics.CrashDiagnostics.onAndroidUncaught(throwable) }
 
             showLauncherCrash(this@ZLApplication, throwable, th !is SplashException)
             Process.killProcess(Process.myPid())

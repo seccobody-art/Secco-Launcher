@@ -36,6 +36,12 @@ public final class LoggerBridge {
     /** Link a log listener to the logger */
     @Keep public static native void setListener(EventLogListener listener);
 
+    /** Start extra complete stdout/stderr capture for crash diagnostics */
+    @Keep public static native void startDiagnosticCapture(String stdoutPath, String stderrPath);
+
+    /** Stop the extra stdout/stderr capture */
+    @Keep public static native void stopDiagnosticCapture();
+
     /** Small listener for anything listening to the log */
     @Keep
     public interface EventLogListener {

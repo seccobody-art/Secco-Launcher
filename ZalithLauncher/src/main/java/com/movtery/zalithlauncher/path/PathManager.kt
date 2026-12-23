@@ -53,6 +53,7 @@ class PathManager {
         lateinit var DIR_CACHE_APP_ICON: File
         lateinit var DIR_CACHE_HOME_PAGE: File
         lateinit var DIR_LAUNCHER_LOGS: File
+        lateinit var DIR_DIAGNOSTICS: File
         lateinit var DIR_NATIVE_LOGS: File
         lateinit var DIR_IMAGE_CACHE: File
         lateinit var DIR_CONTROL_LAYOUTS: File
@@ -98,6 +99,7 @@ class PathManager {
             DIR_CACHE_APP_ICON = File(DIR_CACHE, "app_icons")
             DIR_CACHE_HOME_PAGE = File(DIR_CACHE, "remote_homepage")
             DIR_LAUNCHER_LOGS = File(DIR_FILES_EXTERNAL, "logs")
+            DIR_DIAGNOSTICS = File(DIR_FILES_EXTERNAL, "diagnostics")
             DIR_NATIVE_LOGS = File(DIR_LAUNCHER_LOGS, "native")
             DIR_IMAGE_CACHE = File(DIR_CACHE, "images")
             DIR_CONTROL_LAYOUTS = File(DIR_FILES_EXTERNAL, "control_layouts")
@@ -121,7 +123,7 @@ class PathManager {
                 DIR_JNA, DIR_COMPONENTS, DIR_MOUSE_POINTER, DIR_BACKGROUND,
                 DIR_CACHE_GAME_DOWNLOADER, DIR_CACHE_MODPACK_DOWNLOADER, DIR_CACHE_MODPACK_EXPORTER,
                 DIR_CACHE_SAVE_EXPORTER, DIR_CACHE_MOD_UPDATER, DIR_CACHE_APP_ICON, DIR_CACHE_HOME_PAGE,
-                DIR_LAUNCHER_LOGS, DIR_NATIVE_LOGS, DIR_IMAGE_CACHE, DIR_CONTROL_LAYOUTS,
+                DIR_LAUNCHER_LOGS, DIR_DIAGNOSTICS, DIR_NATIVE_LOGS, DIR_IMAGE_CACHE, DIR_CONTROL_LAYOUTS,
                 DIR_TERRACOTTA, DIR_STYLES
             ).forEach { dir ->
                 if (!dir.exists() && !dir.mkdirs()) {

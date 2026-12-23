@@ -127,6 +127,7 @@ object ZLNativeInvoker {
     @Keep
     @JvmStatic
     fun jvmExit(exitCode: Int, isSignal: Boolean) {
+        com.movtery.zalithlauncher.game.diagnostics.CrashDiagnostics.onJvmExit(exitCode, isSignal)
         staticLauncher?.exit()
         staticLauncher?.onExit?.invoke(exitCode, isSignal)
         staticLauncher = null

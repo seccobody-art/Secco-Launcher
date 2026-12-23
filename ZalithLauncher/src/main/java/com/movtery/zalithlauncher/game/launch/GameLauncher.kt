@@ -34,6 +34,7 @@ import com.movtery.zalithlauncher.context.readAssetFile
 import com.movtery.zalithlauncher.game.account.Account
 import com.movtery.zalithlauncher.game.account.AccountType
 import com.movtery.zalithlauncher.game.account.offline.OfflineYggdrasilServer
+import com.movtery.zalithlauncher.game.diagnostics.CrashDiagnostics
 import com.movtery.zalithlauncher.game.addons.modloader.ModLoader
 import com.movtery.zalithlauncher.game.download.game.parseLibraryComponents
 import com.movtery.zalithlauncher.game.multirt.Runtime
@@ -110,11 +111,21 @@ class GameLauncher(
             Renderers.setCurrentRenderer(version.getRenderer())
         }
         RendererRecovery.recordLaunch(Renderers.getCurrentRenderer().getUniqueIdentifier())
+        CrashDiagnostics.startSession(version.getVersionName(), version.getGameDir())
+        CrashDiagnostics.stage(
+            "RENDERER_SELECTED",
+            "${Renderers.getCurrentRenderer().getUniqueIdentifier()} (${Renderers.getCurrentRenderer().getRendererName()})"
+        )
+        CrashDiagnostics.stage("RENDERER_CONFIG_PREPARE_START")
         configuredRenderer = withContext(Dispatchers.IO) {
             (Renderers.getCurrentRenderer() as? ConfigurableRenderer)?.let { renderer ->
                 prepareRendererLaunchConfig(renderer, version)
             }
         }
+        CrashDiagnostics.stage(
+            "RENDERER_CONFIG_PREPARED",
+            if (configuredRenderer != null) "configuration ready" else "no configurable renderer"
+        )
 
         val manifest = GSON.fromJson(File(version.getVersionPath(), "${version.getVersionName()}.json").readText(), GameManifest::class.java)
         val clientJar = manifest.inheritsFrom?.let { inheritsFrom ->
@@ -214,20 +225,31 @@ class GameLauncher(
 
     override fun dlopenEngine() {
         super.dlopenEngine()
+        CrashDiagnostics.stage("RENDERER_ENGINE_DLOPEN_START")
         appendTitle("DLOPEN Renderer")
 
         //声音引擎加载后，dlopen渲染器的库
         RendererPluginManager.selectedRendererPlugin?.let { renderer ->
             val libs by renderer.getDlopenLibrary()
             libs.forEach { libPath ->
+                CrashDiagnostics.stage("RENDERER_PLUGIN_LIB_DLOPEN", libPath)
                 ZLBridge.dlopen(libPath)
             }
         }
 
-        val rendererLib = getRendererLibrary() ?: return
+        val rendererLib = getRendererLibrary()
+        if (rendererLib == null) {
+            CrashDiagnostics.stage("RENDERER_LIB_DLOPEN_SKIPPED", "no renderer library")
+            return
+        }
+        CrashDiagnostics.stage("RENDERER_LIB_DLOPEN_START", rendererLib)
         if (!ZLBridge.dlopen(rendererLib) && !ZLBridge.dlopen(findInLdLibPath(rendererLib))) {
             Logger.error(TAG, "Failed to load renderer $rendererLib")
+            CrashDiagnostics.stage("RENDERER_LIB_DLOPEN_FAILED", rendererLib)
+        } else {
+            CrashDiagnostics.stage("RENDERER_LIB_DLOPEN_OK", rendererLib)
         }
+        CrashDiagnostics.stage("RENDERER_ENGINE_DLOPEN_DONE")
     }
 
     override fun progressFinalUserArgs(args: MutableList<String>, ramAllocation: Int) {
@@ -283,6 +305,7 @@ class GameLauncher(
                 screenSize = screenSize
             )
         } catch (e: Exception) {
+            CrashDiagnostics.finishSession(null, false, "launch exception: ${e.javaClass.simpleName}")
             RendererRecovery.recordFailure(Renderers.getCurrentRenderer().getUniqueIdentifier())
             val failedId = Renderers.getCurrentRenderer().getUniqueIdentifier()
             val fallback = RendererRecovery.fallbackRendererId(
@@ -306,6 +329,7 @@ class GameLauncher(
             }
             throw e
         }
+        CrashDiagnostics.finishSession(exitCode, false, "launchJvm returned")
         if (exitCode != 0) {
             RendererRecovery.recordFailure(Renderers.getCurrentRenderer().getUniqueIdentifier())
             val failedId = Renderers.getCurrentRenderer().getUniqueIdentifier()

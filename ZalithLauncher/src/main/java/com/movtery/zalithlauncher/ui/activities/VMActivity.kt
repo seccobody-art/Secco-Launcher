@@ -463,6 +463,9 @@ class VMActivity : BaseAppCompatActivity(), SurfaceTextureListener {
             eventViewModel = eventViewModel,
             gamepadViewModel = gamepadViewModel,
             exitListener = { exitCode: Int, isSignal: Boolean ->
+                com.movtery.zalithlauncher.game.diagnostics.CrashDiagnostics.finishSession(
+                    exitCode, isSignal, "VMActivity.exitListener"
+                )
                 stopAllService()
                 if (exitCode != 0) {
                     val logPath = withLauncher {
