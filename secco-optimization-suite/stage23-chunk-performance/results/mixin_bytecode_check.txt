@@ -1,0 +1,66 @@
+=== mc1.20.1 stage23-chunk-performance/jars/secco-suite-mc1.20.1-0.1.0.jar
+&(Ljava/lang/Class;)Ljava/util/EnumSet;
+&com/secco/suite/core/ChunkOptimization
+()Ljava/util/EnumSet;
+,it/unimi/dsi/fastutil/ints/IntArrayFIFOQueue
+-Ljava/lang/Class<Lnet/minecraft/class_2350;>;
+0()Lit/unimi/dsi/fastutil/ints/IntArrayFIFOQueue;
+2com/secco/suite/mixin/client/ChunkOcclusionScratch
+?Ljava/util/EnumSet;noneOf(Ljava/lang/Class;)Ljava/util/EnumSet;
+INVOKE
+Lnet/minecraft/class_852;
+^(Ljava/lang/Class<Lnet/minecraft/class_2350;>;)Ljava/util/EnumSet<Lnet/minecraft/class_2350;>;
+java/util/EnumSet
+method_3687
+noneOf
+-- javap redirects
+  #21 = Utf8               method_3687
+  #24 = Utf8               INVOKE
+  #25 = Utf8               target
+  #26 = Utf8               Ljava/util/EnumSet;noneOf(Ljava/lang/Class;)Ljava/util/EnumSet;
+-- client mixin config
+{ "required": true, "minVersion": "0.8", "package": "com.secco.suite.mixin.client", "compatibilityLevel": "JAVA_17", "mixins": [], "client": [ "MixinParticleManager", "MixinSoundManager", "MixinChunkOcclusionDataBuilder" ], "injectors": { "defaultRequire": 0 }}
+=== mc1.21.1 stage23-chunk-performance/jars/secco-suite-mc1.21.1-0.1.0.jar
+&(Ljava/lang/Class;)Ljava/util/EnumSet;
+&com/secco/suite/core/ChunkOptimization
+()Ljava/util/EnumSet;
+,it/unimi/dsi/fastutil/ints/IntArrayFIFOQueue
+-Ljava/lang/Class<Lnet/minecraft/class_2350;>;
+0()Lit/unimi/dsi/fastutil/ints/IntArrayFIFOQueue;
+2com/secco/suite/mixin/client/ChunkOcclusionScratch
+?Ljava/util/EnumSet;noneOf(Ljava/lang/Class;)Ljava/util/EnumSet;
+INVOKE
+Lnet/minecraft/class_852;
+^(Ljava/lang/Class<Lnet/minecraft/class_2350;>;)Ljava/util/EnumSet<Lnet/minecraft/class_2350;>;
+java/util/EnumSet
+method_3687
+noneOf
+-- javap redirects
+  #21 = Utf8               method_3687
+  #24 = Utf8               INVOKE
+  #25 = Utf8               target
+  #26 = Utf8               Ljava/util/EnumSet;noneOf(Ljava/lang/Class;)Ljava/util/EnumSet;
+-- client mixin config
+{ "required": true, "minVersion": "0.8", "package": "com.secco.suite.mixin.client", "compatibilityLevel": "JAVA_17", "mixins": [], "client": [ "MixinParticleManager", "MixinSoundManager", "MixinChunkOcclusionDataBuilder" ], "injectors": { "defaultRequire": 0 }}
+=== mc1.21.11 stage23-chunk-performance/jars/secco-suite-mc1.21.11-0.1.0.jar
+&(Ljava/lang/Class;)Ljava/util/EnumSet;
+&com/secco/suite/core/ChunkOptimization
+()Ljava/util/EnumSet;
+,it/unimi/dsi/fastutil/ints/IntArrayFIFOQueue
+-Ljava/lang/Class<Lnet/minecraft/class_2350;>;
+0()Lit/unimi/dsi/fastutil/ints/IntArrayFIFOQueue;
+2com/secco/suite/mixin/client/ChunkOcclusionScratch
+?Ljava/util/EnumSet;noneOf(Ljava/lang/Class;)Ljava/util/EnumSet;
+INVOKE
+Lnet/minecraft/class_852;
+^(Ljava/lang/Class<Lnet/minecraft/class_2350;>;)Ljava/util/EnumSet<Lnet/minecraft/class_2350;>;
+java/util/EnumSet
+method_3687
+noneOf
+-- javap redirects
+  #21 = Utf8               method_3687
+  #24 = Utf8               INVOKE
+  #25 = Utf8               target
+  #26 = Utf8               Ljava/util/EnumSet;noneOf(Ljava/lang/Class;)Ljava/util/EnumSet;
+-- client mixin config
+{ "required": true, "minVersion": "0.8", "package": "com.secco.suite.mixin.client", "compatibilityLevel": "JAVA_21", "mixins": [], "client": [ "MixinParticleManager", "MixinSoundManager", "MixinChunkOcclusionDataBuilder" ], "injectors": { "defaultRequire": 0 }}

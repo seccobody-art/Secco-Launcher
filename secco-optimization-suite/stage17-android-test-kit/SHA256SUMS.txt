@@ -1,0 +1,2 @@
+264cbaca453c12c0e040e92eadebde02a7c7f178f246098d277e2c0d360dbdcd  jars/secco-suite-mc1.20.1-0.1.0.jar
+4c239258e2073fcb31310f764788e98f8f5a8d85c1b07f4b329ed93317a0b0b7  jars/secco-suite-mc1.21.1-0.1.0.jar

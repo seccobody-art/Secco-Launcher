@@ -1,0 +1,211 @@
+{
+  "stage": 22,
+  "scope": "Client, integrated server & recording performance - Mixin timing hook fast path (ProfilerHooks)",
+  "optimization": {
+    "name": "Mixin timing hook fast path: single volatile guard when profiling is off, no ThreadLocal churn or allocation, primitive per-thread slots when profiling is on",
+    "files_changed": [
+      "common/src/main/java/com/secco/suite/profile/SubsystemProfiler.java",
+      "common/src/main/java/com/secco/suite/profile/ProfilerHooks.java (new)",
+      "versions/v1_20_1/src/main/java/com/secco/suite/mixin/MixinWorld.java",
+      "versions/v1_20_1/src/main/java/com/secco/suite/mixin/MixinServerWorld.java",
+      "versions/v1_20_1/src/main/java/com/secco/suite/mixin/MixinPathNodeNavigator.java",
+      "versions/v1_20_1/src/main/java/com/secco/suite/mixin/client/MixinParticleManager.java",
+      "versions/v1_20_1/src/main/java/com/secco/suite/mixin/client/MixinSoundManager.java",
+      "versions/v1_21_1/src/main/java/com/secco/suite/mixin/MixinWorld.java",
+      "versions/v1_21_1/src/main/java/com/secco/suite/mixin/MixinServerWorld.java",
+      "versions/v1_21_1/src/main/java/com/secco/suite/mixin/MixinPathNodeNavigator.java",
+      "versions/v1_21_1/src/main/java/com/secco/suite/mixin/client/MixinParticleManager.java",
+      "versions/v1_21_1/src/main/java/com/secco/suite/mixin/client/MixinSoundManager.java",
+      "versions/v1_21_11/src/main/java/com/secco/suite/mixin/MixinWorld.java",
+      "versions/v1_21_11/src/main/java/com/secco/suite/mixin/MixinServerWorld.java",
+      "versions/v1_21_11/src/main/java/com/secco/suite/mixin/MixinPathNodeNavigator.java",
+      "versions/v1_21_11/src/main/java/com/secco/suite/mixin/client/MixinParticleManager.java",
+      "versions/v1_21_11/src/main/java/com/secco/suite/mixin/client/MixinSoundManager.java"
+    ],
+    "affected_methods": [
+      "SubsystemProfiler.isActive",
+      "SubsystemProfiler.isEnabled",
+      "SubsystemProfiler.setEnabled",
+      "ProfilerHooks.begin",
+      "ProfilerHooks.end",
+      "MixinServerWorld.secco$worldTickStart/End",
+      "MixinServerWorld.secco$entityTickStart/End",
+      "MixinServerWorld.secco$chunkTickStart/End",
+      "MixinWorld.secco$blockEntityTickStart/End",
+      "MixinPathNodeNavigator.secco$pathStart/End",
+      "MixinParticleManager.secco$particleTickStart/End",
+      "MixinSoundManager.secco$soundTickStart/End"
+    ],
+    "mixin_callback_bodies_changed": true,
+    "mixin_annotations_or_configs_changed": false,
+    "new_game_algorithm": false,
+    "protected_files_untouched": [
+      "Secco Renderer",
+      "Sedium",
+      "Sodium",
+      "existing Particle Optimization algorithm (scratch list / redirects)"
+    ]
+  },
+  "results": {
+    "source_change": "PASS",
+    "common_tests": {
+      "status": "PASS",
+      "tests": 48,
+      "failures": 0,
+      "errors": 0,
+      "note": "42 existing + 6 new ProfilerHooksTest; clean run, no retry needed"
+    },
+    "new_profiler_hooks_tests": {
+      "status": "PASS",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "cases": [
+        "disabled hooks record nothing",
+        "enabled hooks record each subsystem separately",
+        "end without begin records nothing",
+        "nested begin keeps single-slot semantics",
+        "disable between begin and end records nothing and re-enable recovers",
+        "thread isolation keeps starts separate"
+      ]
+    },
+    "v1_21_11_adapter_tests": {
+      "status": "PASS",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0
+    },
+    "v1_20_1_build": "PASS",
+    "v1_21_1_build": "PASS",
+    "v1_21_11_build": "PASS",
+    "jvm_harness_before_after": {
+      "status": "PASS_JVM_ONLY",
+      "harness": "stage22-client-server-recording/bench/ProfilerHookBenchmark.java",
+      "jdk": "21.0.13.1",
+      "os": "Linux amd64",
+      "warmup_pairs": 300000,
+      "measured_pairs_per_round": 1500000,
+      "rounds": 5,
+      "median": true,
+      "profiling_off": {
+        "ns_per_pair_before": {
+          "ENTITY": 89.11,
+          "BLOCK_ENTITY": 60.60,
+          "PARTICLE": 53.80,
+          "SOUND": 55.31,
+          "PATHFINDING": 64.79,
+          "WORLD": 59.88,
+          "CHUNK": 61.76
+        },
+        "ns_per_pair_after": {
+          "ENTITY": 2.81,
+          "BLOCK_ENTITY": 3.40,
+          "PARTICLE": 3.16,
+          "SOUND": 3.97,
+          "PATHFINDING": 3.46,
+          "WORLD": 3.52,
+          "CHUNK": 3.40
+        },
+        "alloc_bytes_per_pair_before": 32.0,
+        "alloc_bytes_per_pair_after": 0.0
+      },
+      "profiling_on": {
+        "ns_per_pair_before": {
+          "ENTITY": 137.73,
+          "BLOCK_ENTITY": 139.64,
+          "PARTICLE": 136.93,
+          "SOUND": 140.44,
+          "PATHFINDING": 147.84,
+          "WORLD": 151.14,
+          "CHUNK": 148.81
+        },
+        "ns_per_pair_after": {
+          "ENTITY": 94.68,
+          "BLOCK_ENTITY": 84.07,
+          "PARTICLE": 84.62,
+          "SOUND": 85.35,
+          "PATHFINDING": 83.78,
+          "WORLD": 86.39,
+          "CHUNK": 84.49
+        },
+        "alloc_bytes_per_pair_before": 56.0,
+        "alloc_bytes_per_pair_after": 0.0
+      },
+      "note": "Desktop JVM cost of the Suite's injected hook pair only. Not Minecraft frametime, not Android, not an FPS gain. 'before' reproduces the pre-Stage-22 Mixin callback body; 'after' calls the real ProfilerHooks used by the Mixins."
+    },
+    "mixin_bytecode_static": {
+      "status": "PASS",
+      "threadlocal_refs_in_5_mixins": 0,
+      "profilerhooks_begin_end_calls_present": true,
+      "scope": "1.21.11 JAR javap; all three JARs contain ProfilerHooks"
+    },
+    "mixin_config_static": "PASS_UNCHANGED",
+    "dedicated_server_1_21_11_linux_jvm": {
+      "status": "SMOKE_PASS_SINGLE_RUN",
+      "vanilla": {
+        "exit_code": 0,
+        "done": true,
+        "stopped": true,
+        "report": false
+      },
+      "suite_off": {
+        "exit_code": 0,
+        "done": true,
+        "stopped": true,
+        "server_ticks": 899,
+        "avg_ms": 0.501,
+        "p50_ms": 0.381,
+        "p95_ms": 1.031,
+        "p99_ms": 1.723,
+        "max_ms": 6.351,
+        "gc_count_delta": 0,
+        "heap_used_kb": 220316,
+        "rss_kb": 812496,
+        "optimization_modules": "DISABLED_CONFIG"
+      },
+      "suite_on": {
+        "exit_code": 0,
+        "done": true,
+        "stopped": true,
+        "server_ticks": 899,
+        "avg_ms": 0.516,
+        "p50_ms": 0.401,
+        "p95_ms": 1.118,
+        "p99_ms": 1.948,
+        "max_ms": 4.201,
+        "gc_count_delta": 0,
+        "heap_used_kb": 241613,
+        "rss_kb": 912888,
+        "optimization_modules": "ENABLED"
+      },
+      "performance_comparison": "INCONCLUSIVE",
+      "note": "Single run per condition, idle world, no player, Linux JVM; not a client test and not Android."
+    },
+    "android_client_fps_frametime": "NOT TESTED",
+    "singleplayer_recording_off": "NOT TESTED",
+    "singleplayer_recording_on": "NOT TESTED",
+    "server_recording_on": "NOT TESTED",
+    "android_server_scenario": "NOT TESTED",
+    "screen_recording_on_off": "NOT TESTED",
+    "screen_recording_detection": "NOT AVAILABLE (unreliable; not implemented)",
+    "client_mixin_runtime": "NOT TESTED"
+  },
+  "environment": {
+    "android_device_connected": false,
+    "adb_available": false,
+    "kvm_available": false,
+    "dedicated_server_1_21_11_tested": true
+  },
+  "artifacts": {
+    "jar_mc1_20_1_sha256": "a410cc82ef100fbcf486fc4d42ea1369a17ae538a212127baf89f188e0dec4b5",
+    "jar_mc1_21_1_sha256": "562ee67584c442bc5df825b76b065b0ab19dee7f8d118564f3d2fb5c6a21912f",
+    "jar_mc1_21_11_sha256": "158e5767be15e5cd8bd1731dadc648b9eeac88f9ac80882bc3050aa27845199a"
+  },
+  "reports": [
+    "README_TR.md",
+    "ANALYSIS_REPORT.md",
+    "OPTIMIZATION_REPORT.md",
+    "PERFORMANCE_REPORT.md",
+    "MIXIN_REPORT.md"
+  ]
+}

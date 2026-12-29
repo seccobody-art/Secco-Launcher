@@ -1,0 +1,312 @@
+{
+  "stage": 18,
+  "scope": "isolated test profiles on disk",
+  "overall_status": "PASS",
+  "errors": [],
+  "profiles": [
+    {
+      "minecraft_version": "1.20.1",
+      "fabric_loader": "0.20.1",
+      "fabric_loader_min": "0.15.0",
+      "kind": "vanilla",
+      "suite_expected": false,
+      "particle_enabled": null,
+      "mods": {},
+      "datapack_file": "secco_test-mc1.20.1.zip",
+      "datapack_sha256": "5a9598584c44bb73514926a8b674a11e8931d38afa3face6611abbcbe8293fe1",
+      "profile_dir": "mc1.20.1/vanilla",
+      "expected_mods": [],
+      "actual_mods": [],
+      "config_sha256": null,
+      "particle_enabled_file_value": null,
+      "status": "PASS",
+      "errors": []
+    },
+    {
+      "minecraft_version": "1.20.1",
+      "fabric_loader": "0.20.1",
+      "fabric_loader_min": "0.15.0",
+      "kind": "particle-off",
+      "suite_expected": true,
+      "particle_enabled": false,
+      "mods": {
+        "fabric-api-0.92.13+1.20.1.jar": [
+          "fabric-api",
+          "0.92.13+1.20.1",
+          "a3800ddf4f17e659702a3dd3df7cf8422d7362be257bbe56770b530487f682ca"
+        ],
+        "secco-suite-mc1.20.1-0.1.0.jar": [
+          "secco-suite",
+          "0.1.0",
+          "264cbaca453c12c0e040e92eadebde02a7c7f178f246098d277e2c0d360dbdcd"
+        ]
+      },
+      "datapack_file": "secco_test-mc1.20.1.zip",
+      "datapack_sha256": "5a9598584c44bb73514926a8b674a11e8931d38afa3face6611abbcbe8293fe1",
+      "profile_dir": "mc1.20.1/particle-off",
+      "expected_mods": [
+        "fabric-api-0.92.13+1.20.1.jar",
+        "secco-suite-mc1.20.1-0.1.0.jar"
+      ],
+      "actual_mods": [
+        {
+          "file": "fabric-api-0.92.13+1.20.1.jar",
+          "sha256": "a3800ddf4f17e659702a3dd3df7cf8422d7362be257bbe56770b530487f682ca",
+          "id": "fabric-api",
+          "version": "0.92.13+1.20.1",
+          "depends": {
+            "fabricloader": ">=0.16.10",
+            "java": ">=17",
+            "minecraft": ">=1.20 <1.20.2-"
+          }
+        },
+        {
+          "file": "secco-suite-mc1.20.1-0.1.0.jar",
+          "sha256": "264cbaca453c12c0e040e92eadebde02a7c7f178f246098d277e2c0d360dbdcd",
+          "id": "secco-suite",
+          "version": "0.1.0",
+          "depends": {
+            "fabricloader": ">=0.15.0",
+            "minecraft": "1.20.1",
+            "java": ">=17",
+            "fabric-api": "*"
+          }
+        }
+      ],
+      "config_sha256": "f62586b6ee8bc3b77fc83bce1dc1c65ed684be66c6f8351c96e7822b2679e37d",
+      "particle_enabled_file_value": "false",
+      "status": "PASS",
+      "errors": []
+    },
+    {
+      "minecraft_version": "1.20.1",
+      "fabric_loader": "0.20.1",
+      "fabric_loader_min": "0.15.0",
+      "kind": "particle-on",
+      "suite_expected": true,
+      "particle_enabled": true,
+      "mods": {
+        "fabric-api-0.92.13+1.20.1.jar": [
+          "fabric-api",
+          "0.92.13+1.20.1",
+          "a3800ddf4f17e659702a3dd3df7cf8422d7362be257bbe56770b530487f682ca"
+        ],
+        "secco-suite-mc1.20.1-0.1.0.jar": [
+          "secco-suite",
+          "0.1.0",
+          "264cbaca453c12c0e040e92eadebde02a7c7f178f246098d277e2c0d360dbdcd"
+        ]
+      },
+      "datapack_file": "secco_test-mc1.20.1.zip",
+      "datapack_sha256": "5a9598584c44bb73514926a8b674a11e8931d38afa3face6611abbcbe8293fe1",
+      "profile_dir": "mc1.20.1/particle-on",
+      "expected_mods": [
+        "fabric-api-0.92.13+1.20.1.jar",
+        "secco-suite-mc1.20.1-0.1.0.jar"
+      ],
+      "actual_mods": [
+        {
+          "file": "fabric-api-0.92.13+1.20.1.jar",
+          "sha256": "a3800ddf4f17e659702a3dd3df7cf8422d7362be257bbe56770b530487f682ca",
+          "id": "fabric-api",
+          "version": "0.92.13+1.20.1",
+          "depends": {
+            "fabricloader": ">=0.16.10",
+            "java": ">=17",
+            "minecraft": ">=1.20 <1.20.2-"
+          }
+        },
+        {
+          "file": "secco-suite-mc1.20.1-0.1.0.jar",
+          "sha256": "264cbaca453c12c0e040e92eadebde02a7c7f178f246098d277e2c0d360dbdcd",
+          "id": "secco-suite",
+          "version": "0.1.0",
+          "depends": {
+            "fabricloader": ">=0.15.0",
+            "minecraft": "1.20.1",
+            "java": ">=17",
+            "fabric-api": "*"
+          }
+        }
+      ],
+      "config_sha256": "34618df737d14b527d22411162149871907b52a51545965471c14e6fde5e8e38",
+      "particle_enabled_file_value": "true",
+      "status": "PASS",
+      "errors": []
+    },
+    {
+      "minecraft_version": "1.21.1",
+      "fabric_loader": "0.20.1",
+      "fabric_loader_min": "0.15.0",
+      "kind": "vanilla",
+      "suite_expected": false,
+      "particle_enabled": null,
+      "mods": {},
+      "datapack_file": "secco_test-mc1.21.1.zip",
+      "datapack_sha256": "2b85bf16e8e053e7a85a8e5992859ceb14ef3030cc4cad616bd8a33bf80e4cb8",
+      "profile_dir": "mc1.21.1/vanilla",
+      "expected_mods": [],
+      "actual_mods": [],
+      "config_sha256": null,
+      "particle_enabled_file_value": null,
+      "status": "PASS",
+      "errors": []
+    },
+    {
+      "minecraft_version": "1.21.1",
+      "fabric_loader": "0.20.1",
+      "fabric_loader_min": "0.15.0",
+      "kind": "particle-off",
+      "suite_expected": true,
+      "particle_enabled": false,
+      "mods": {
+        "fabric-api-0.116.19+1.21.1.jar": [
+          "fabric-api",
+          "0.116.19+1.21.1",
+          "45eaea339da225d036151f1781566fd57359679f565e4677e040e448617db86d"
+        ],
+        "secco-suite-mc1.21.1-0.1.0.jar": [
+          "secco-suite",
+          "0.1.0",
+          "4c239258e2073fcb31310f764788e98f8f5a8d85c1b07f4b329ed93317a0b0b7"
+        ]
+      },
+      "datapack_file": "secco_test-mc1.21.1.zip",
+      "datapack_sha256": "2b85bf16e8e053e7a85a8e5992859ceb14ef3030cc4cad616bd8a33bf80e4cb8",
+      "profile_dir": "mc1.21.1/particle-off",
+      "expected_mods": [
+        "fabric-api-0.116.19+1.21.1.jar",
+        "secco-suite-mc1.21.1-0.1.0.jar"
+      ],
+      "actual_mods": [
+        {
+          "file": "fabric-api-0.116.19+1.21.1.jar",
+          "sha256": "45eaea339da225d036151f1781566fd57359679f565e4677e040e448617db86d",
+          "id": "fabric-api",
+          "version": "0.116.19+1.21.1",
+          "depends": {
+            "fabricloader": ">=0.15.11",
+            "java": ">=21",
+            "minecraft": ">=1.21- <1.21.2-"
+          }
+        },
+        {
+          "file": "secco-suite-mc1.21.1-0.1.0.jar",
+          "sha256": "4c239258e2073fcb31310f764788e98f8f5a8d85c1b07f4b329ed93317a0b0b7",
+          "id": "secco-suite",
+          "version": "0.1.0",
+          "depends": {
+            "fabricloader": ">=0.15.0",
+            "minecraft": "1.21.1",
+            "java": ">=21",
+            "fabric-api": "*"
+          }
+        }
+      ],
+      "config_sha256": "f62586b6ee8bc3b77fc83bce1dc1c65ed684be66c6f8351c96e7822b2679e37d",
+      "particle_enabled_file_value": "false",
+      "status": "PASS",
+      "errors": []
+    },
+    {
+      "minecraft_version": "1.21.1",
+      "fabric_loader": "0.20.1",
+      "fabric_loader_min": "0.15.0",
+      "kind": "particle-on",
+      "suite_expected": true,
+      "particle_enabled": true,
+      "mods": {
+        "fabric-api-0.116.19+1.21.1.jar": [
+          "fabric-api",
+          "0.116.19+1.21.1",
+          "45eaea339da225d036151f1781566fd57359679f565e4677e040e448617db86d"
+        ],
+        "secco-suite-mc1.21.1-0.1.0.jar": [
+          "secco-suite",
+          "0.1.0",
+          "4c239258e2073fcb31310f764788e98f8f5a8d85c1b07f4b329ed93317a0b0b7"
+        ]
+      },
+      "datapack_file": "secco_test-mc1.21.1.zip",
+      "datapack_sha256": "2b85bf16e8e053e7a85a8e5992859ceb14ef3030cc4cad616bd8a33bf80e4cb8",
+      "profile_dir": "mc1.21.1/particle-on",
+      "expected_mods": [
+        "fabric-api-0.116.19+1.21.1.jar",
+        "secco-suite-mc1.21.1-0.1.0.jar"
+      ],
+      "actual_mods": [
+        {
+          "file": "fabric-api-0.116.19+1.21.1.jar",
+          "sha256": "45eaea339da225d036151f1781566fd57359679f565e4677e040e448617db86d",
+          "id": "fabric-api",
+          "version": "0.116.19+1.21.1",
+          "depends": {
+            "fabricloader": ">=0.15.11",
+            "java": ">=21",
+            "minecraft": ">=1.21- <1.21.2-"
+          }
+        },
+        {
+          "file": "secco-suite-mc1.21.1-0.1.0.jar",
+          "sha256": "4c239258e2073fcb31310f764788e98f8f5a8d85c1b07f4b329ed93317a0b0b7",
+          "id": "secco-suite",
+          "version": "0.1.0",
+          "depends": {
+            "fabricloader": ">=0.15.0",
+            "minecraft": "1.21.1",
+            "java": ">=21",
+            "fabric-api": "*"
+          }
+        }
+      ],
+      "config_sha256": "34618df737d14b527d22411162149871907b52a51545965471c14e6fde5e8e38",
+      "particle_enabled_file_value": "true",
+      "status": "PASS",
+      "errors": []
+    }
+  ],
+  "config_diffs": {
+    "1.20.1": {
+      "effective_line_count": 16,
+      "effective_diffs": [
+        {
+          "line": 16,
+          "particle_off": "module.particle.enabled=false",
+          "particle_on": "module.particle.enabled=true"
+        }
+      ],
+      "comment_diffs": [
+        {
+          "line": 2,
+          "particle_off": "# Profile: PARTICLE OFF (vanilla particle path / control)",
+          "particle_on": "# Profile: PARTICLE ON (Secco particle optimization active)"
+        }
+      ],
+      "status": "PASS"
+    },
+    "1.21.1": {
+      "effective_line_count": 16,
+      "effective_diffs": [
+        {
+          "line": 16,
+          "particle_off": "module.particle.enabled=false",
+          "particle_on": "module.particle.enabled=true"
+        }
+      ],
+      "comment_diffs": [
+        {
+          "line": 2,
+          "particle_off": "# Profile: PARTICLE OFF (vanilla particle path / control)",
+          "particle_on": "# Profile: PARTICLE ON (Secco particle optimization active)"
+        }
+      ],
+      "status": "PASS"
+    }
+  },
+  "notes": [
+    "Fabric Loader is provided by the launcher version profile; it is not a JAR in mods/.",
+    "vanilla profiles contain no mods; particle-off/on contain only Fabric API and the version-matched Secco Suite JAR.",
+    "Secco Renderer, Sedium and Sodium files and configs were not read, changed or copied.",
+    "Device-side launch and log capture are NOT TESTED until the profiles are copied to a device."
+  ]
+}

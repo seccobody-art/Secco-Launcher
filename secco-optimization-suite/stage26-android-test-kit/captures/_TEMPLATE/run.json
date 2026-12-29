@@ -1,0 +1,15 @@
+{
+  "run_id": "REPLACE_ME",
+  "condition": "suite-off",
+  "scenario": "stationary",
+  "recording": "off",
+  "repeat": 1,
+  "launcher": "REPLACE_ME",
+  "launcher_version": "REPLACE_ME",
+  "jre": "REPLACE_ME",
+  "renderer": "REPLACE_ME",
+  "world_seed": "24012026",
+  "world_backup_sha256": "e2c0cee31d88fdc8d1cb279644f85d03bf342dada853af64e0c03ab48969f644",
+  "settings_fingerprint": "REPLACE_ME",
+  "notes": ""
+}

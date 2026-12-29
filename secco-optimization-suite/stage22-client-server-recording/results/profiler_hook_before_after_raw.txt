@@ -1,0 +1,15 @@
+java=21.0.13.1 os=Linux arch=amd64 warmup=300000 measured=1500000 rounds=5
+ENTITY | profiling_off | before_ns_pair=89.11 | after_ns_pair=2.81 | change_pct=-96.8 | before_alloc_b_pair=32.00 | after_alloc_b_pair=0.00
+ENTITY | profiling_on | before_ns_pair=137.73 | after_ns_pair=94.68 | change_pct=-31.3 | before_alloc_b_pair=56.00 | after_alloc_b_pair=0.00
+BLOCK_ENTITY | profiling_off | before_ns_pair=60.60 | after_ns_pair=3.40 | change_pct=-94.4 | before_alloc_b_pair=32.00 | after_alloc_b_pair=0.00
+BLOCK_ENTITY | profiling_on | before_ns_pair=139.64 | after_ns_pair=84.07 | change_pct=-39.8 | before_alloc_b_pair=56.00 | after_alloc_b_pair=0.00
+PARTICLE | profiling_off | before_ns_pair=53.80 | after_ns_pair=3.16 | change_pct=-94.1 | before_alloc_b_pair=32.00 | after_alloc_b_pair=0.00
+PARTICLE | profiling_on | before_ns_pair=136.93 | after_ns_pair=84.62 | change_pct=-38.2 | before_alloc_b_pair=56.00 | after_alloc_b_pair=0.00
+SOUND | profiling_off | before_ns_pair=55.31 | after_ns_pair=3.97 | change_pct=-92.8 | before_alloc_b_pair=32.00 | after_alloc_b_pair=0.00
+SOUND | profiling_on | before_ns_pair=140.44 | after_ns_pair=85.35 | change_pct=-39.2 | before_alloc_b_pair=56.00 | after_alloc_b_pair=0.00
+PATHFINDING | profiling_off | before_ns_pair=64.79 | after_ns_pair=3.46 | change_pct=-94.7 | before_alloc_b_pair=32.00 | after_alloc_b_pair=0.00
+PATHFINDING | profiling_on | before_ns_pair=147.84 | after_ns_pair=83.78 | change_pct=-43.3 | before_alloc_b_pair=56.00 | after_alloc_b_pair=0.00
+WORLD | profiling_off | before_ns_pair=59.88 | after_ns_pair=3.52 | change_pct=-94.1 | before_alloc_b_pair=32.00 | after_alloc_b_pair=0.00
+WORLD | profiling_on | before_ns_pair=151.14 | after_ns_pair=86.39 | change_pct=-42.8 | before_alloc_b_pair=56.00 | after_alloc_b_pair=0.00
+CHUNK | profiling_off | before_ns_pair=61.76 | after_ns_pair=3.40 | change_pct=-94.5 | before_alloc_b_pair=32.00 | after_alloc_b_pair=0.00
+CHUNK | profiling_on | before_ns_pair=148.81 | after_ns_pair=84.49 | change_pct=-43.2 | before_alloc_b_pair=56.00 | after_alloc_b_pair=0.00

@@ -1,0 +1,93 @@
+Stage 24 JAR mixin static check
+JAR: jars/secco-suite-mc1.21.11-0.1.0.jar
+SHA256: d3f627a810598736eb803fd1d359a004230347b66125f397916202cd0362c2c2  jars/secco-suite-mc1.21.11-0.1.0.jar
+
+== archive entries
+      682  1980-01-01 00:00   com/secco/suite/bench/ChunkRebuildTiming$1.class
+     1603  1980-01-01 00:00   com/secco/suite/bench/ChunkRebuildTiming.class
+     1705  1980-01-01 00:00   com/secco/suite/mixin/client/MixinChunkOcclusionDataBuilder.class
+     6307  1980-01-01 00:00   com/secco/suite/mixin/client/MixinParticleManager.class
+     2103  1980-01-01 00:00   com/secco/suite/mixin/client/MixinSectionBuilder.class
+     1470  1980-01-01 00:00   com/secco/suite/mixin/client/MixinSoundManager.class
+      324  1980-01-01 00:00   secco-suite.client.mixins.json
+
+== client mixin config
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.secco.suite.mixin.client",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [],
+  "client": [
+    "MixinParticleManager",
+    "MixinSoundManager",
+    "MixinChunkOcclusionDataBuilder",
+    "MixinSectionBuilder"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}
+
+== MixinSectionBuilder class strings
+#Lorg/spongepowered/asm/mixin/Mixin;
+#net/minecraft/class_9810$class_9811
+(Lnet/minecraft/class_4076;Lnet/minecraft/class_853;Lnet/minecraft/class_8251;Lnet/minecraft/class_750;Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfoReturnable;)V
+(Lnet/minecraft/class_4076;Lnet/minecraft/class_853;Lnet/minecraft/class_8251;Lnet/minecraft/class_750;Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfoReturnable<Lnet/minecraft/class_9810$class_9811;>;)V
+(com/secco/suite/bench/ChunkRebuildTiming
+0com/secco/suite/mixin/client/MixinSectionBuilder
+2Lcom/secco/suite/mixin/client/MixinSectionBuilder;
+GLorg/spongepowered/asm/mixin/injection/callback/CallbackInfoReturnable;
+HEAD
+Lnet/minecraft/class_4076;
+Lnet/minecraft/class_750;
+Lnet/minecraft/class_8251;
+Lnet/minecraft/class_853;
+Lnet/minecraft/class_9810;
+MixinSectionBuilder.java
+RETURN
+class_9811
+method_60904
+nLorg/spongepowered/asm/mixin/injection/callback/CallbackInfoReturnable<Lnet/minecraft/class_9810$class_9811;>;
+net/minecraft/class_9810
+secco$chunkRebuildEnd
+secco$chunkRebuildStart
+
+== MixinSectionBuilder javap (methods present in built JAR)
+   #8 = Utf8               Lnet/minecraft/class_9810;
+   #9 = Utf8               net/minecraft/class_9810$class_9811
+  #10 = Class              #9             // net/minecraft/class_9810$class_9811
+  #11 = Utf8               net/minecraft/class_9810
+  #12 = Class              #11            // net/minecraft/class_9810
+  #21 = Utf8               (Lnet/minecraft/class_4076;Lnet/minecraft/class_853;Lnet/minecraft/class_8251;Lnet/minecraft/class_750;Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfoReturnable;)V
+  #22 = Utf8               (Lnet/minecraft/class_4076;Lnet/minecraft/class_853;Lnet/minecraft/class_8251;Lnet/minecraft/class_750;Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfoReturnable<Lnet/minecraft/class_9810$class_9811;>;)V
+  #30 = Utf8               method_60904
+  #33 = Utf8               HEAD
+  #34 = Utf8               com/secco/suite/bench/ChunkRebuildTiming
+  #35 = Class              #34            // com/secco/suite/bench/ChunkRebuildTiming
+  #38 = Methodref          #35.#37        // com/secco/suite/bench/ChunkRebuildTiming.begin:()V
+  #43 = Utf8               Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfoReturnable<Lnet/minecraft/class_9810$class_9811;>;
+  #44 = Utf8               Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfoReturnable;
+  #46 = Utf8               RETURN
+  #49 = Methodref          #35.#48        // com/secco/suite/bench/ChunkRebuildTiming.end:()V
+  #55 = Utf8               RuntimeVisibleAnnotations
+  private void secco$chunkRebuildStart(net.minecraft.class_4076, net.minecraft.class_853, net.minecraft.class_8251, net.minecraft.class_750, org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<net.minecraft.class_9810$class_9811>);
+    descriptor: (Lnet/minecraft/class_4076;Lnet/minecraft/class_853;Lnet/minecraft/class_8251;Lnet/minecraft/class_750;Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfoReturnable;)V
+         0: invokestatic  #38                 // Method com/secco/suite/bench/ChunkRebuildTiming.begin:()V
+            0       4     5   cir   Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfoReturnable;
+            0       4     5   cir   Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfoReturnable<Lnet/minecraft/class_9810$class_9811;>;
+    Signature: #22                          // (Lnet/minecraft/class_4076;Lnet/minecraft/class_853;Lnet/minecraft/class_8251;Lnet/minecraft/class_750;Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfoReturnable<Lnet/minecraft/class_9810$class_9811;>;)V
+    RuntimeVisibleAnnotations:
+          method=["method_60904"]
+            value="HEAD"
+  private void secco$chunkRebuildEnd(net.minecraft.class_4076, net.minecraft.class_853, net.minecraft.class_8251, net.minecraft.class_750, org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<net.minecraft.class_9810$class_9811>);
+    descriptor: (Lnet/minecraft/class_4076;Lnet/minecraft/class_853;Lnet/minecraft/class_8251;Lnet/minecraft/class_750;Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfoReturnable;)V
+         0: invokestatic  #49                 // Method com/secco/suite/bench/ChunkRebuildTiming.end:()V
+            0       4     5   cir   Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfoReturnable;
+            0       4     5   cir   Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfoReturnable<Lnet/minecraft/class_9810$class_9811;>;
+    Signature: #22                          // (Lnet/minecraft/class_4076;Lnet/minecraft/class_853;Lnet/minecraft/class_8251;Lnet/minecraft/class_750;Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfoReturnable<Lnet/minecraft/class_9810$class_9811;>;)V
+    RuntimeVisibleAnnotations:
+          method=["method_60904"]
+            value="RETURN"
+  public static final #13= #10 of #12;    // class_9811=class net/minecraft/class_9810$class_9811 of class net/minecraft/class_9810
+      value=[class Lnet/minecraft/class_9810;]

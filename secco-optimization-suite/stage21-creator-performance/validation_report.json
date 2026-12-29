@@ -1,0 +1,94 @@
+{
+  "stage": 21,
+  "scope": "Secco Creator Performance Optimization - SuiteCore per-hook dispatch cache",
+  "optimization": {
+    "name": "per-hook dispatch cache (skip no-op module hook calls)",
+    "file": "common/src/main/java/com/secco/suite/core/SuiteCore.java",
+    "affected_methods": [
+      "onFrame",
+      "onClientTickStart",
+      "onClientTickEnd",
+      "onServerTickStart",
+      "onServerTickEnd",
+      "onChunkLoad(long,int)",
+      "rebuildEnabledSnapshot",
+      "ModuleEntry(SuiteCore.ModuleEntry) constructor",
+      "overrides (new private helper)"
+    ],
+    "mixin_changed": false,
+    "new_optimization_algorithm": false,
+    "protected_files_untouched": [
+      "Secco Renderer",
+      "Sedium",
+      "Sodium",
+      "existing Particle Optimization algorithm"
+    ]
+  },
+  "results": {
+    "source_change": "PASS",
+    "common_tests": {
+      "status": "PASS",
+      "tests": 42,
+      "failures": 0,
+      "errors": 0,
+      "note": "First run had one timing-sensitive failure in the existing BenchmarkRecorderTest (slow100 counted 2 instead of 1 on a loaded VM); an immediate clean rerun passed all 42. The Stage 21 SuiteCoreDispatchTest passed in both runs."
+    },
+    "new_dispatch_tests": {
+      "status": "PASS",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0
+    },
+    "v1_21_11_adapter_tests": {
+      "status": "PASS",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0
+    },
+    "v1_20_1_build": "PASS",
+    "v1_21_1_build": "PASS",
+    "v1_21_11_build": "PASS",
+    "jvm_harness_before_after": {
+      "status": "PASS_JVM_ONLY",
+      "ns_per_op_before": {
+        "onFrame": 101.3,
+        "onClientTickStart": 76.2,
+        "onClientTickEnd": 76.3,
+        "onServerTickStart": 98.0,
+        "onServerTickEnd": 81.0,
+        "onChunkLoad": 487.6
+      },
+      "ns_per_op_after": {
+        "onFrame": 47.2,
+        "onClientTickStart": 25.7,
+        "onClientTickEnd": 24.9,
+        "onServerTickStart": 67.2,
+        "onServerTickEnd": 45.0,
+        "onChunkLoad": 402.6
+      },
+      "alloc_bytes_per_op_before_after": 0.0,
+      "note": "Desktop JVM, Suite hot-path hook work only. Not Minecraft frametime and not an Android result."
+    },
+    "android_device_performance": "NOT TESTED",
+    "screen_recording_on_off": "NOT TESTED",
+    "screen_recording_detection": "NOT AVAILABLE (unreliable; not implemented)",
+    "client_mixin_runtime": "NOT TESTED",
+    "mixin_config_static": "PASS_UNCHANGED"
+  },
+  "environment": {
+    "android_device_connected": false,
+    "adb_available": false,
+    "kvm_available": false
+  },
+  "artifacts": {
+    "jar_mc1_20_1_sha256": "7c4988b4dfa7e2a9d7f13ce61d5f5cf786bd2227f1ee39af7bbbc01903b84916",
+    "jar_mc1_21_1_sha256": "38e236afd57178f9a3075fda990f36e3ca3cce174653a4eb6c2126741af22aac",
+    "jar_mc1_21_11_sha256": "c6b97edb1b88c24c96c4aa79f017686390c5421231c6710065e5f2615bdce2f9"
+  },
+  "reports": [
+    "README_TR.md",
+    "OPTIMIZATION_REPORT.md",
+    "PERFORMANCE_REPORT.md",
+    "MIXIN_REPORT.md"
+  ]
+}

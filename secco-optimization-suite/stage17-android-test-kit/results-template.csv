@@ -1,0 +1,2 @@
+run_id,mc_version,device,android_version,launcher,launcher_version,jre,renderer,profile,scenario,repeat,duration_s,source_avg_fps,source_1pct_low_fps,frametime_avg_ms,p50_ms,p95_ms,p99_ms,max_ms,hitch_gt50,hitch_gt100,gc_count_delta,gc_time_ms_delta,gc_source,heap_used_kb,rss_kb,hwm_kb,threads,allocation_rate_mb_s,allocation_source,report_file,notes,status
+,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,

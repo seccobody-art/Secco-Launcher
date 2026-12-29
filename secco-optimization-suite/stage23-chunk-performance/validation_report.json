@@ -1,0 +1,134 @@
+{
+  "stage": 23,
+  "scope": "Chunk performance optimization - per-thread reuse of ChunkOcclusionDataBuilder open-face scratch collections",
+  "target_device": {
+    "name": "Samsung Galaxy A23 4G",
+    "soc": "Snapdragon 680",
+    "gpu": "Adreno 610",
+    "ram_gb": 4,
+    "android": 14,
+    "minecraft": "1.21.11 Fabric"
+  },
+  "optimization": {
+    "name": "Reuse per-thread EnumSet<Direction> and IntArrayFIFOQueue in ChunkOcclusionDataBuilder.getOpenFaces(int)",
+    "single_optimization": true,
+    "files_changed": [
+      "common/src/main/java/com/secco/suite/core/ChunkOptimization.java (new)",
+      "common/src/main/java/com/secco/suite/module/ChunkOptimizationModule.java (new)",
+      "common/src/main/java/com/secco/suite/core/SuiteCore.java",
+      "common/src/test/java/com/secco/suite/module/ChunkOptimizationModuleTest.java (new)",
+      "versions/v1_20_1/src/main/java/com/secco/suite/mixin/client/ChunkOcclusionScratch.java (new)",
+      "versions/v1_20_1/src/main/java/com/secco/suite/mixin/client/MixinChunkOcclusionDataBuilder.java (new)",
+      "versions/v1_20_1/src/main/resources/secco-suite.client.mixins.json",
+      "versions/v1_21_1/src/main/java/com/secco/suite/mixin/client/ChunkOcclusionScratch.java (new)",
+      "versions/v1_21_1/src/main/java/com/secco/suite/mixin/client/MixinChunkOcclusionDataBuilder.java (new)",
+      "versions/v1_21_1/src/main/resources/secco-suite.client.mixins.json",
+      "versions/v1_21_11/src/main/java/com/secco/suite/mixin/client/ChunkOcclusionScratch.java (new)",
+      "versions/v1_21_11/src/main/java/com/secco/suite/mixin/client/MixinChunkOcclusionDataBuilder.java (new)",
+      "versions/v1_21_11/src/main/resources/secco-suite.client.mixins.json",
+      "versions/v1_21_11/src/main/java/com/secco/suite/fabric/SeccoSuiteClient.java",
+      "versions/v1_21_11/src/test/java/com/secco/suite/adapter/V1_21_11AdapterTest.java"
+    ],
+    "affected_methods": [
+      "ChunkOcclusionDataBuilder.getOpenFaces(int) - INVOKE EnumSet.noneOf redirected",
+      "ChunkOcclusionDataBuilder.getOpenFaces(int) - NEW IntArrayFIFOQueue redirected",
+      "ChunkOcclusionScratch.faces()",
+      "ChunkOcclusionScratch.queue()",
+      "ChunkOptimization.isEnabled()",
+      "ChunkOptimizationModule.recomputeState()"
+    ],
+    "vanilla_output_preserved": true,
+    "vanilla_chunk_data_modified": false,
+    "chunk_update_order_changed": false,
+    "thread_safety": "ThreadLocal scratch per worker thread; cleared before each BFS; no shared mutable state",
+    "bounded_memory": "BFS covers at most 4096 voxels per section; queue capacity bounded by section size; scratch allocated once per thread",
+    "cache_invalidation": "none required; scratch cleared before each getOpenFaces call and consumed synchronously",
+    "toggle": "module.chunk.enabled (default true) via config/command",
+    "default_safe": true,
+    "conflicts": ["sodium", "embeddium", "sedium"],
+    "conflict_behavior": "module disabled when a conflict mod is present; vanilla path unaffected when disabled",
+    "protected_files_untouched": [
+      "Secco Renderer",
+      "Sedium",
+      "Sodium",
+      "existing Particle Optimization algorithm"
+    ],
+    "profiler_only": false
+  },
+  "build_and_tests": {
+    "command": "./gradlew :common:test :versions:v1_20_1:build :versions:v1_21_1:build :versions:v1_21_11:test :versions:v1_21_11:build --console=plain",
+    "result": "BUILD SUCCESSFUL",
+    "exit_code": 0,
+    "common_tests": {"status": "PASS", "tests": 50, "failures": 0, "new_tests": 2},
+    "v1_21_11_adapter_tests": {"status": "PASS", "tests": 7, "failures": 0, "new_tests": 1},
+    "v1_20_1_build": "PASS",
+    "v1_21_1_build": "PASS",
+    "v1_21_11_build": "PASS"
+  },
+  "jvm_harness": {
+    "status": "PASS_JVM_ONLY",
+    "harness": "stage23-chunk-performance/bench/ChunkOcclusionBenchmark.java",
+    "raw": "stage23-chunk-performance/results/occlusion_scratch_raw.txt",
+    "jdk": "21.0.13.1",
+    "os": "Linux amd64",
+    "warmup": 500,
+    "iterations_per_round": 2000,
+    "rounds": 9,
+    "median": true,
+    "equivalence": {"status": "PASS", "visibility_matrices_compared": 131},
+    "allocation_kb_per_build_total_11_shapes": {
+      "vanilla": 140.156,
+      "suite_off": 140.243,
+      "suite_on": 22.961,
+      "saved_kb": 117.195,
+      "reduction_percent": 83.6,
+      "checkerboard": {"vanilla": 85.125, "suite_on": 0.633},
+      "random_70pct": {"vanilla": 25.094, "suite_on": 3.352},
+      "random_50pct": {"vanilla": 7.469, "suite_on": 2.727}
+    },
+    "time_us_per_build_total_11_shapes": {
+      "vanilla": 1297.51,
+      "suite_on": 1302.16,
+      "ratio_vanilla_over_suite_on": 0.996,
+      "status": "INCONCLUSIVE",
+      "note": "No time speedup claimed; per-shape noise 0.888x-1.182x"
+    },
+    "note": "Desktop JVM cost of the occlusion builder only. Not Minecraft frame time, not FPS, not Android evidence."
+  },
+  "mixin_static": {
+    "status": "PASS",
+    "targets": {
+      "v1_20_1": {"class": "net/minecraft/class_852", "method": "method_3687", "redirects": ["INVOKE EnumSet.noneOf", "NEW IntArrayFIFOQueue"]},
+      "v1_21_1": {"class": "net/minecraft/class_852", "method": "method_3687", "redirects": ["INVOKE EnumSet.noneOf", "NEW IntArrayFIFOQueue"]},
+      "v1_21_11": {"class": "net/minecraft/class_852", "method": "method_3687", "redirects": ["INVOKE EnumSet.noneOf", "NEW IntArrayFIFOQueue"]}
+    },
+    "evidence": "stage23-chunk-performance/results/mixin_bytecode_check.txt"
+  },
+  "dedicated_server_1_21_11": {
+    "status": "SMOKE_PASS_SINGLE_RUN",
+    "exit_code": 0,
+    "done": true,
+    "stopped": true,
+    "chunk_module_state": "ENABLED",
+    "server_ticks": 600,
+    "server_tick_avg_ms": 0.657,
+    "server_tick_p95_ms": 1.418,
+    "server_tick_p99_ms": 2.331,
+    "files": "stage23-chunk-performance/results/server_suite_on/",
+    "note": "Linux dedicated server, empty world, 30 s benchmark. Server does not run the client chunk renderer; not client or performance evidence."
+  },
+  "device_metrics": {
+    "chunk_rebuild_ms": "NOT TESTED",
+    "chunk_upload_ms": "NOT TESTED",
+    "avg_fps": "NOT TESTED",
+    "low_1pct_fps": "NOT TESTED",
+    "p95_frametime_ms": "NOT TESTED",
+    "p99_frametime_ms": "NOT TESTED",
+    "gc_pause": "NOT TESTED",
+    "on_device_allocation": "NOT TESTED",
+    "camera_move_during_chunk_load": "NOT TESTED",
+    "client_mixin_runtime": "NOT TESTED",
+    "recording_on_off": "NOT TESTED",
+    "reason": "No Android device, adb, emulator or /dev/kvm in this environment"
+  }
+}

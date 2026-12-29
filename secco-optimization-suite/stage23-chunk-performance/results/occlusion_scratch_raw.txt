@@ -1,0 +1,17 @@
+equivalence: PASS (131 visibility matrices identical)
+jdk: 21.0.13.1 os: Linux amd64
+warmup=500 iterations=2000 rounds=9 (median of rounds; allocations via ThreadMXBean current thread)
+shape | vanilla_us | off_us | on_us | vanilla_kb | off_kb | on_kb | bfs_walks | speedup_time | saved_kb
+lower_half | 150.96 | 144.76 | 127.74 | 2.391 | 2.398 | 2.242 | 1 | 1.182x | 0.148
+rough_surface | 113.38 | 124.38 | 116.73 | 4.141 | 4.148 | 2.242 | 15 | 0.971x | 1.898
+caves | 147.13 | 153.45 | 150.89 | 5.516 | 5.523 | 2.242 | 26 | 0.975x | 3.273
+shell | 34.53 | 37.16 | 34.67 | 0.625 | 0.633 | 0.633 | 0 | 0.996x | -0.008
+sparse | 208.85 | 219.43 | 210.07 | 3.922 | 3.930 | 3.773 | 1 | 0.994x | 0.148
+empty | 24.11 | 27.95 | 27.14 | 0.625 | 0.633 | 0.633 | 0 | 0.888x | -0.008
+full | 39.32 | 38.91 | 36.42 | 0.625 | 0.633 | 0.633 | 0 | 1.080x | -0.008
+checkerboard | 98.72 | 91.54 | 93.03 | 85.125 | 85.133 | 0.633 | 676 | 1.061x | 84.492
+random_30pct | 208.75 | 223.46 | 216.08 | 4.625 | 4.633 | 3.852 | 6 | 0.966x | 0.773
+random_50pct | 169.87 | 183.15 | 186.45 | 7.469 | 7.477 | 2.727 | 37 | 0.911x | 4.742
+random_70pct | 101.88 | 110.23 | 102.94 | 25.094 | 25.102 | 3.352 | 163 | 0.990x | 21.742
+TOTAL | 1297.51 | - | 1302.16 | 140.156 | - | 22.961 | - | 0.996x | 117.195
+summary: best_time_speedup=1.182x worst_saved_kb=84.492

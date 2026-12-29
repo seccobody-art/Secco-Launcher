@@ -1,0 +1,16 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.secco.suite.mixin.client",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [],
+  "client": [
+    "MixinParticleManager",
+    "MixinSoundManager",
+    "MixinChunkOcclusionDataBuilder",
+    "MixinSectionBuilder"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}

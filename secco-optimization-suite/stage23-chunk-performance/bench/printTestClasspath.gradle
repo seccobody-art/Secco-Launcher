@@ -1,0 +1,9 @@
+allprojects {
+    tasks.register('printStage23Classpath') {
+        doLast {
+            if (project.name == 'v1_21_11') {
+                println "STAGE23_CP_START:" + sourceSets.test.runtimeClasspath.asPath + ":STAGE23_CP_END"
+            }
+        }
+    }
+}

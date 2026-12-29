@@ -1,0 +1,7 @@
+java=21.0.13.1 os=Linux arch=amd64 enabled_modules=8 warmup=300000 measured=1500000 rounds=5
+frame | ns_per_op=101.3 | alloc_bytes_per_op=0.00 | rounds_ns=147.9,148.9,152.0,154.9,168.2
+clientTickStart | ns_per_op=76.2 | alloc_bytes_per_op=0.00 | rounds_ns=104.0,110.8,114.3,114.7,117.3
+clientTickEnd | ns_per_op=76.3 | alloc_bytes_per_op=0.00 | rounds_ns=104.1,105.3,114.5,115.8,117.7
+serverTickStart | ns_per_op=98.0 | alloc_bytes_per_op=0.00 | rounds_ns=146.0,146.7,147.0,147.2,149.2
+serverTickEnd | ns_per_op=81.0 | alloc_bytes_per_op=0.00 | rounds_ns=112.7,115.6,121.5,123.0,126.3
+chunkLoad | ns_per_op=487.6 | alloc_bytes_per_op=0.00 | rounds_ns=717.6,729.6,731.4,755.7,768.8

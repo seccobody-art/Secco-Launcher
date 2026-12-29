@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "id": "secco-suite",
+  "version": "${version}",
+  "name": "Secco Optimization Suite",
+  "description": "Secco Core, diagnostics and benchmark. Measurement runs first; no optimization is enabled without conflict analysis.",
+  "authors": [
+    "Secco"
+  ],
+  "license": "GPL-3.0-only",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "com.secco.suite.fabric.SeccoSuiteFabricMod"
+    ],
+    "client": [
+      "com.secco.suite.fabric.SeccoSuiteClient"
+    ]
+  },
+  "mixins": [
+    "secco-suite.mixins.json",
+    {
+      "config": "secco-suite.client.mixins.json",
+      "environment": "client"
+    }
+  ],
+  "depends": {
+    "fabricloader": ">=0.15.0",
+    "minecraft": "1.20.1",
+    "java": ">=17",
+    "fabric-api": "*"
+  }
+}

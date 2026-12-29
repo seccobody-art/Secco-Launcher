@@ -1,0 +1,132 @@
+{
+  "stage": 24,
+  "scope": "Android performance test kit for Stage 23 chunk occlusion optimization (Samsung Galaxy A23 4G, Minecraft 1.21.11 Fabric)",
+  "target_device": {
+    "name": "Samsung Galaxy A23 4G",
+    "soc": "Snapdragon 680",
+    "gpu": "Adreno 610",
+    "ram_gb": 4,
+    "android": 14,
+    "minecraft": "1.21.11"
+  },
+  "test_design": {
+    "conditions": ["suite-off", "chunk-on"],
+    "only_effective_profile_difference": "module.chunk.enabled: false -> true",
+    "other_optimization_modules_disabled_in_both": ["world", "smooth", "memory", "entity", "logic", "particle"],
+    "scenarios": ["camera_rotation", "new_chunk_loading", "exploration"],
+    "recording_states_kept_separate": ["off", "on"],
+    "minimum_repeats_per_scenario_condition_recording": 3,
+    "same_world": {
+      "file": "world/Stage24Base.zip",
+      "seed": 24012026,
+      "allow_commands": true,
+      "restore_before_every_run": true
+    },
+    "deterministic_route": "datapacks/secco_stage24-mc1.21.11.zip (setup, start_camera, start_chunkload, start_explore, stop)",
+    "metrics_captured": [
+      "avg_fps", "low_1pct_fps", "frametime p50/p95/p99/max", "hitch gt50/gt100",
+      "chunk_rebuild count/avg/p50/p95/p99/max ms", "chunk_loads",
+      "gc count_delta/time_ms_delta/gc_per_min/gc_pause_avg_ms", "heap_used_kb/heap_max_kb",
+      "rss_kb/hwm_kb"
+    ],
+    "protected_files_untouched": [
+      "Secco Renderer", "Sedium", "Sodium", "Particle Optimization algorithm",
+      "Stage 23 ChunkOcclusionDataBuilder optimization code"
+    ]
+  },
+  "code_changes": {
+    "kind": "measurement-only instrumentation for chunk rebuild timing; no new optimization",
+    "files": [
+      "common/src/main/java/com/secco/suite/bench/ChunkRebuildTiming.java (new)",
+      "common/src/main/java/com/secco/suite/bench/BenchmarkRecorder.java",
+      "common/src/test/java/com/secco/suite/bench/BenchmarkRecorderTest.java",
+      "versions/v1_21_11/src/main/java/com/secco/suite/mixin/client/MixinSectionBuilder.java (new)",
+      "versions/v1_21_11/src/main/resources/secco-suite.client.mixins.json",
+      "versions/v1_21_11/src/main/java/com/secco/suite/fabric/SeccoSuiteClient.java",
+      "versions/v1_21_11/src/test/java/com/secco/suite/adapter/V1_21_11AdapterTest.java"
+    ],
+    "game_behavior_changed": false,
+    "render_output_changed": false,
+    "chunk_data_changed": false,
+    "measurement_hook_active_only_during_benchmark_session": true,
+    "mixin_target": {
+      "version": "1.21.11",
+      "class_named": "net.minecraft.client.render.chunk.SectionBuilder",
+      "class_intermediary": "net.minecraft.class_9810",
+      "method_named": "build",
+      "method_intermediary": "method_60904",
+      "injection_points": ["HEAD", "RETURN"]
+    }
+  },
+  "results": {
+    "source_and_stage23_infrastructure_analysis": "PASS",
+    "profiles_on_disk": "PASS",
+    "world_zip_check": "PASS",
+    "build_and_tests": {
+      "status": "PASS",
+      "command": "./gradlew :common:test :versions:v1_20_1:build :versions:v1_21_1:build :versions:v1_21_11:test :versions:v1_21_11:build --console=plain",
+      "result": "BUILD SUCCESSFUL",
+      "exit_code": 0,
+      "common_tests": 51,
+      "common_failures": 0,
+      "v1_21_11_adapter_tests": 8,
+      "v1_21_11_failures": 0,
+      "v1_20_1_build": "PASS",
+      "v1_21_1_build": "PASS",
+      "v1_21_11_build": "PASS",
+      "summary": "results/build_and_test_summary.txt"
+    },
+    "mixin_bytecode_static": {
+      "status": "PASS",
+      "file": "results/mixin_bytecode_check.txt",
+      "evidence": "JAR contains MixinSectionBuilder targeting class_9810 method_60904 with HEAD/RETURN and ChunkRebuildTiming calls; client mixin config lists it"
+    },
+    "datapack_functions": {
+      "status": "PASS_DEDICATED_SERVER_ONLY",
+      "evidence": "results/dedicated_server_smoke/latest.log",
+      "note": "All five functions loaded and ran without errors on Linux 1.21.11 dedicated server with no player. Not an Android client test."
+    },
+    "export_results_self_test": {
+      "status": "PASS",
+      "cases": 5,
+      "note": "Synthetic fixtures only; verifies VALID Android row parsing and rejection of non-Android, zero-rebuild movement, wrong module state and missing fingerprint"
+    },
+    "analyze_performance_self_test": {
+      "status": "PASS",
+      "cases": 7,
+      "note": "Synthetic fixtures only; verifies NOT TESTED, INCONCLUSIVE rules, PASS only for complete 3x all-scenario data, fingerprint/recording mismatch and INVALID filtering"
+    },
+    "empty_device_csv": {
+      "status": "NOT TESTED",
+      "files": ["results_client_rec_off.csv", "results_client_rec_on.csv"],
+      "reports": ["results/REPORT_rec_off_NOT_TESTED.md", "results/REPORT_rec_on_NOT_TESTED.md"]
+    },
+    "dedicated_server_1_21_11_smoke": {
+      "status": "SMOKE_PASS_SINGLE_RUN",
+      "exit_code": 0,
+      "chunk_rebuild_count": 0,
+      "chunk_rebuild_note": "Dedicated server has no client SectionBuilder; zero rebuilds expected",
+      "not_client_evidence": true,
+      "files": "results/dedicated_server_smoke/"
+    },
+    "device_metrics": {
+      "status": "NOT TESTED",
+      "reason": "No Android device, adb, emulator or /dev/kvm in this environment",
+      "avg_fps": "NOT TESTED",
+      "low_1pct_fps": "NOT TESTED",
+      "p95_frametime_ms": "NOT TESTED",
+      "p99_frametime_ms": "NOT TESTED",
+      "gc_pause": "NOT TESTED",
+      "heap_used_kb": "NOT TESTED",
+      "chunk_rebuild_ms": "NOT TESTED",
+      "camera_rotation": "NOT TESTED",
+      "new_chunk_loading": "NOT TESTED",
+      "exploration": "NOT TESTED",
+      "recording_off": "NOT TESTED",
+      "recording_on": "NOT TESTED",
+      "client_mixin_runtime": "NOT TESTED"
+    },
+    "performance_comparison": "NOT TESTED",
+    "performance_gain_claimed": false
+  }
+}

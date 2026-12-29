@@ -1,0 +1,2350 @@
+{
+  "overall_status": "NOT TESTED",
+  "rows": 0,
+  "alpha": 0.05,
+  "min_valid_per_condition": 3,
+  "scenarios": {
+    "stationary": {
+      "off": {
+        "scenario": "stationary",
+        "recording": "off",
+        "status": "NOT TESTED",
+        "reasons": [
+          "veri yok"
+        ],
+        "valid_rows": 0,
+        "invalid_rows": 0,
+        "runs_per_condition": {
+          "suite-off": 0,
+          "chunk-on": 0
+        },
+        "metrics": [
+          {
+            "metric": "avg_fps",
+            "label": "Ortalama FPS",
+            "direction": "higher",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "low_1pct_fps",
+            "label": "1% low FPS",
+            "direction": "higher",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "frame_avg_ms",
+            "label": "Ortalama frametime (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "frame_p50_ms",
+            "label": "Frametime P50 (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "p95_ms",
+            "label": "Frametime P95 (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "p99_ms",
+            "label": "Frametime P99 (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "max_ms",
+            "label": "Maks frametime (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "hitch_gt50",
+            "label": ">50 ms takılma sayısı",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "hitch_gt100",
+            "label": ">100 ms takılma sayısı",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "chunk_rebuild_count",
+            "label": "Chunk rebuild sayısı (bilgi)",
+            "direction": null,
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "chunk_rebuild_avg_ms",
+            "label": "Chunk rebuild ort. (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "chunk_rebuild_p50_ms",
+            "label": "Chunk rebuild P50 (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "chunk_rebuild_p95_ms",
+            "label": "Chunk rebuild P95 (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "chunk_rebuild_p99_ms",
+            "label": "Chunk rebuild P99 (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "chunk_rebuild_max_ms",
+            "label": "Chunk rebuild maks (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "chunk_loads",
+            "label": "Chunk load sayısı (bilgi)",
+            "direction": null,
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "gc_count_delta",
+            "label": "GC sayısı (oturum)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "gc_time_ms_delta",
+            "label": "GC toplam süresi (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "gc_pause_avg_ms",
+            "label": "GC ortalama pause (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "gc_per_min",
+            "label": "GC/dk",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "art_gc_pause_avg_ms",
+            "label": "ART GC ort. pause (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "art_gc_pause_max_ms",
+            "label": "ART GC maks pause (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "heap_used_kb",
+            "label": "Heap kullanılan (KB)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "heap_max_kb",
+            "label": "Heap maks (KB)",
+            "direction": null,
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "rss_kb",
+            "label": "RSS (KB)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "hwm_kb",
+            "label": "HWM (KB)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "battery_temp_c",
+            "label": "Pil sıcaklığı (°C)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          }
+        ],
+        "warnings": []
+      },
+      "on": {
+        "scenario": "stationary",
+        "recording": "on",
+        "status": "NOT TESTED",
+        "reasons": [
+          "veri yok"
+        ],
+        "valid_rows": 0,
+        "invalid_rows": 0,
+        "runs_per_condition": {
+          "suite-off": 0,
+          "chunk-on": 0
+        },
+        "metrics": [
+          {
+            "metric": "avg_fps",
+            "label": "Ortalama FPS",
+            "direction": "higher",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "low_1pct_fps",
+            "label": "1% low FPS",
+            "direction": "higher",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "frame_avg_ms",
+            "label": "Ortalama frametime (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "frame_p50_ms",
+            "label": "Frametime P50 (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "p95_ms",
+            "label": "Frametime P95 (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "p99_ms",
+            "label": "Frametime P99 (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "max_ms",
+            "label": "Maks frametime (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "hitch_gt50",
+            "label": ">50 ms takılma sayısı",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "hitch_gt100",
+            "label": ">100 ms takılma sayısı",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "chunk_rebuild_count",
+            "label": "Chunk rebuild sayısı (bilgi)",
+            "direction": null,
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "chunk_rebuild_avg_ms",
+            "label": "Chunk rebuild ort. (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "chunk_rebuild_p50_ms",
+            "label": "Chunk rebuild P50 (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "chunk_rebuild_p95_ms",
+            "label": "Chunk rebuild P95 (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "chunk_rebuild_p99_ms",
+            "label": "Chunk rebuild P99 (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "chunk_rebuild_max_ms",
+            "label": "Chunk rebuild maks (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "chunk_loads",
+            "label": "Chunk load sayısı (bilgi)",
+            "direction": null,
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "gc_count_delta",
+            "label": "GC sayısı (oturum)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "gc_time_ms_delta",
+            "label": "GC toplam süresi (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "gc_pause_avg_ms",
+            "label": "GC ortalama pause (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "gc_per_min",
+            "label": "GC/dk",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "art_gc_pause_avg_ms",
+            "label": "ART GC ort. pause (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "art_gc_pause_max_ms",
+            "label": "ART GC maks pause (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "heap_used_kb",
+            "label": "Heap kullanılan (KB)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "heap_max_kb",
+            "label": "Heap maks (KB)",
+            "direction": null,
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "rss_kb",
+            "label": "RSS (KB)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "hwm_kb",
+            "label": "HWM (KB)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "battery_temp_c",
+            "label": "Pil sıcaklığı (°C)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          }
+        ],
+        "warnings": []
+      }
+    },
+    "fast_camera": {
+      "off": {
+        "scenario": "fast_camera",
+        "recording": "off",
+        "status": "NOT TESTED",
+        "reasons": [
+          "veri yok"
+        ],
+        "valid_rows": 0,
+        "invalid_rows": 0,
+        "runs_per_condition": {
+          "suite-off": 0,
+          "chunk-on": 0
+        },
+        "metrics": [
+          {
+            "metric": "avg_fps",
+            "label": "Ortalama FPS",
+            "direction": "higher",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "low_1pct_fps",
+            "label": "1% low FPS",
+            "direction": "higher",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "frame_avg_ms",
+            "label": "Ortalama frametime (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "frame_p50_ms",
+            "label": "Frametime P50 (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "p95_ms",
+            "label": "Frametime P95 (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "p99_ms",
+            "label": "Frametime P99 (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "max_ms",
+            "label": "Maks frametime (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "hitch_gt50",
+            "label": ">50 ms takılma sayısı",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "hitch_gt100",
+            "label": ">100 ms takılma sayısı",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "chunk_rebuild_count",
+            "label": "Chunk rebuild sayısı (bilgi)",
+            "direction": null,
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "chunk_rebuild_avg_ms",
+            "label": "Chunk rebuild ort. (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "chunk_rebuild_p50_ms",
+            "label": "Chunk rebuild P50 (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "chunk_rebuild_p95_ms",
+            "label": "Chunk rebuild P95 (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "chunk_rebuild_p99_ms",
+            "label": "Chunk rebuild P99 (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "chunk_rebuild_max_ms",
+            "label": "Chunk rebuild maks (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "chunk_loads",
+            "label": "Chunk load sayısı (bilgi)",
+            "direction": null,
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "gc_count_delta",
+            "label": "GC sayısı (oturum)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "gc_time_ms_delta",
+            "label": "GC toplam süresi (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "gc_pause_avg_ms",
+            "label": "GC ortalama pause (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "gc_per_min",
+            "label": "GC/dk",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "art_gc_pause_avg_ms",
+            "label": "ART GC ort. pause (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "art_gc_pause_max_ms",
+            "label": "ART GC maks pause (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "heap_used_kb",
+            "label": "Heap kullanılan (KB)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "heap_max_kb",
+            "label": "Heap maks (KB)",
+            "direction": null,
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "rss_kb",
+            "label": "RSS (KB)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "hwm_kb",
+            "label": "HWM (KB)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "battery_temp_c",
+            "label": "Pil sıcaklığı (°C)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          }
+        ],
+        "warnings": []
+      },
+      "on": {
+        "scenario": "fast_camera",
+        "recording": "on",
+        "status": "NOT TESTED",
+        "reasons": [
+          "veri yok"
+        ],
+        "valid_rows": 0,
+        "invalid_rows": 0,
+        "runs_per_condition": {
+          "suite-off": 0,
+          "chunk-on": 0
+        },
+        "metrics": [
+          {
+            "metric": "avg_fps",
+            "label": "Ortalama FPS",
+            "direction": "higher",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "low_1pct_fps",
+            "label": "1% low FPS",
+            "direction": "higher",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "frame_avg_ms",
+            "label": "Ortalama frametime (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "frame_p50_ms",
+            "label": "Frametime P50 (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "p95_ms",
+            "label": "Frametime P95 (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "p99_ms",
+            "label": "Frametime P99 (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "max_ms",
+            "label": "Maks frametime (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "hitch_gt50",
+            "label": ">50 ms takılma sayısı",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "hitch_gt100",
+            "label": ">100 ms takılma sayısı",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "chunk_rebuild_count",
+            "label": "Chunk rebuild sayısı (bilgi)",
+            "direction": null,
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "chunk_rebuild_avg_ms",
+            "label": "Chunk rebuild ort. (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "chunk_rebuild_p50_ms",
+            "label": "Chunk rebuild P50 (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "chunk_rebuild_p95_ms",
+            "label": "Chunk rebuild P95 (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "chunk_rebuild_p99_ms",
+            "label": "Chunk rebuild P99 (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "chunk_rebuild_max_ms",
+            "label": "Chunk rebuild maks (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "chunk_loads",
+            "label": "Chunk load sayısı (bilgi)",
+            "direction": null,
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "gc_count_delta",
+            "label": "GC sayısı (oturum)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "gc_time_ms_delta",
+            "label": "GC toplam süresi (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "gc_pause_avg_ms",
+            "label": "GC ortalama pause (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "gc_per_min",
+            "label": "GC/dk",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "art_gc_pause_avg_ms",
+            "label": "ART GC ort. pause (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "art_gc_pause_max_ms",
+            "label": "ART GC maks pause (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "heap_used_kb",
+            "label": "Heap kullanılan (KB)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "heap_max_kb",
+            "label": "Heap maks (KB)",
+            "direction": null,
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "rss_kb",
+            "label": "RSS (KB)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "hwm_kb",
+            "label": "HWM (KB)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "battery_temp_c",
+            "label": "Pil sıcaklığı (°C)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          }
+        ],
+        "warnings": []
+      }
+    },
+    "new_chunk_loading": {
+      "off": {
+        "scenario": "new_chunk_loading",
+        "recording": "off",
+        "status": "NOT TESTED",
+        "reasons": [
+          "veri yok"
+        ],
+        "valid_rows": 0,
+        "invalid_rows": 0,
+        "runs_per_condition": {
+          "suite-off": 0,
+          "chunk-on": 0
+        },
+        "metrics": [
+          {
+            "metric": "avg_fps",
+            "label": "Ortalama FPS",
+            "direction": "higher",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "low_1pct_fps",
+            "label": "1% low FPS",
+            "direction": "higher",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "frame_avg_ms",
+            "label": "Ortalama frametime (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "frame_p50_ms",
+            "label": "Frametime P50 (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "p95_ms",
+            "label": "Frametime P95 (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "p99_ms",
+            "label": "Frametime P99 (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "max_ms",
+            "label": "Maks frametime (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "hitch_gt50",
+            "label": ">50 ms takılma sayısı",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "hitch_gt100",
+            "label": ">100 ms takılma sayısı",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "chunk_rebuild_count",
+            "label": "Chunk rebuild sayısı (bilgi)",
+            "direction": null,
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "chunk_rebuild_avg_ms",
+            "label": "Chunk rebuild ort. (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "chunk_rebuild_p50_ms",
+            "label": "Chunk rebuild P50 (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "chunk_rebuild_p95_ms",
+            "label": "Chunk rebuild P95 (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "chunk_rebuild_p99_ms",
+            "label": "Chunk rebuild P99 (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "chunk_rebuild_max_ms",
+            "label": "Chunk rebuild maks (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "chunk_loads",
+            "label": "Chunk load sayısı (bilgi)",
+            "direction": null,
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "gc_count_delta",
+            "label": "GC sayısı (oturum)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "gc_time_ms_delta",
+            "label": "GC toplam süresi (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "gc_pause_avg_ms",
+            "label": "GC ortalama pause (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "gc_per_min",
+            "label": "GC/dk",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "art_gc_pause_avg_ms",
+            "label": "ART GC ort. pause (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "art_gc_pause_max_ms",
+            "label": "ART GC maks pause (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "heap_used_kb",
+            "label": "Heap kullanılan (KB)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "heap_max_kb",
+            "label": "Heap maks (KB)",
+            "direction": null,
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "rss_kb",
+            "label": "RSS (KB)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "hwm_kb",
+            "label": "HWM (KB)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "battery_temp_c",
+            "label": "Pil sıcaklığı (°C)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          }
+        ],
+        "warnings": []
+      },
+      "on": {
+        "scenario": "new_chunk_loading",
+        "recording": "on",
+        "status": "NOT TESTED",
+        "reasons": [
+          "veri yok"
+        ],
+        "valid_rows": 0,
+        "invalid_rows": 0,
+        "runs_per_condition": {
+          "suite-off": 0,
+          "chunk-on": 0
+        },
+        "metrics": [
+          {
+            "metric": "avg_fps",
+            "label": "Ortalama FPS",
+            "direction": "higher",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "low_1pct_fps",
+            "label": "1% low FPS",
+            "direction": "higher",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "frame_avg_ms",
+            "label": "Ortalama frametime (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "frame_p50_ms",
+            "label": "Frametime P50 (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "p95_ms",
+            "label": "Frametime P95 (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "p99_ms",
+            "label": "Frametime P99 (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "max_ms",
+            "label": "Maks frametime (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "hitch_gt50",
+            "label": ">50 ms takılma sayısı",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "hitch_gt100",
+            "label": ">100 ms takılma sayısı",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "chunk_rebuild_count",
+            "label": "Chunk rebuild sayısı (bilgi)",
+            "direction": null,
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "chunk_rebuild_avg_ms",
+            "label": "Chunk rebuild ort. (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "chunk_rebuild_p50_ms",
+            "label": "Chunk rebuild P50 (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "chunk_rebuild_p95_ms",
+            "label": "Chunk rebuild P95 (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "chunk_rebuild_p99_ms",
+            "label": "Chunk rebuild P99 (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "chunk_rebuild_max_ms",
+            "label": "Chunk rebuild maks (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "chunk_loads",
+            "label": "Chunk load sayısı (bilgi)",
+            "direction": null,
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "gc_count_delta",
+            "label": "GC sayısı (oturum)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "gc_time_ms_delta",
+            "label": "GC toplam süresi (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "gc_pause_avg_ms",
+            "label": "GC ortalama pause (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "gc_per_min",
+            "label": "GC/dk",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "art_gc_pause_avg_ms",
+            "label": "ART GC ort. pause (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "art_gc_pause_max_ms",
+            "label": "ART GC maks pause (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "heap_used_kb",
+            "label": "Heap kullanılan (KB)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "heap_max_kb",
+            "label": "Heap maks (KB)",
+            "direction": null,
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "rss_kb",
+            "label": "RSS (KB)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "hwm_kb",
+            "label": "HWM (KB)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "battery_temp_c",
+            "label": "Pil sıcaklığı (°C)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          }
+        ],
+        "warnings": []
+      }
+    },
+    "chunk_rebuild": {
+      "off": {
+        "scenario": "chunk_rebuild",
+        "recording": "off",
+        "status": "NOT TESTED",
+        "reasons": [
+          "veri yok"
+        ],
+        "valid_rows": 0,
+        "invalid_rows": 0,
+        "runs_per_condition": {
+          "suite-off": 0,
+          "chunk-on": 0
+        },
+        "metrics": [
+          {
+            "metric": "avg_fps",
+            "label": "Ortalama FPS",
+            "direction": "higher",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "low_1pct_fps",
+            "label": "1% low FPS",
+            "direction": "higher",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "frame_avg_ms",
+            "label": "Ortalama frametime (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "frame_p50_ms",
+            "label": "Frametime P50 (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "p95_ms",
+            "label": "Frametime P95 (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "p99_ms",
+            "label": "Frametime P99 (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "max_ms",
+            "label": "Maks frametime (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "hitch_gt50",
+            "label": ">50 ms takılma sayısı",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "hitch_gt100",
+            "label": ">100 ms takılma sayısı",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "chunk_rebuild_count",
+            "label": "Chunk rebuild sayısı (bilgi)",
+            "direction": null,
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "chunk_rebuild_avg_ms",
+            "label": "Chunk rebuild ort. (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "chunk_rebuild_p50_ms",
+            "label": "Chunk rebuild P50 (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "chunk_rebuild_p95_ms",
+            "label": "Chunk rebuild P95 (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "chunk_rebuild_p99_ms",
+            "label": "Chunk rebuild P99 (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "chunk_rebuild_max_ms",
+            "label": "Chunk rebuild maks (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "chunk_loads",
+            "label": "Chunk load sayısı (bilgi)",
+            "direction": null,
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "gc_count_delta",
+            "label": "GC sayısı (oturum)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "gc_time_ms_delta",
+            "label": "GC toplam süresi (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "gc_pause_avg_ms",
+            "label": "GC ortalama pause (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "gc_per_min",
+            "label": "GC/dk",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "art_gc_pause_avg_ms",
+            "label": "ART GC ort. pause (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "art_gc_pause_max_ms",
+            "label": "ART GC maks pause (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "heap_used_kb",
+            "label": "Heap kullanılan (KB)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "heap_max_kb",
+            "label": "Heap maks (KB)",
+            "direction": null,
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "rss_kb",
+            "label": "RSS (KB)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "hwm_kb",
+            "label": "HWM (KB)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "battery_temp_c",
+            "label": "Pil sıcaklığı (°C)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          }
+        ],
+        "warnings": []
+      },
+      "on": {
+        "scenario": "chunk_rebuild",
+        "recording": "on",
+        "status": "NOT TESTED",
+        "reasons": [
+          "veri yok"
+        ],
+        "valid_rows": 0,
+        "invalid_rows": 0,
+        "runs_per_condition": {
+          "suite-off": 0,
+          "chunk-on": 0
+        },
+        "metrics": [
+          {
+            "metric": "avg_fps",
+            "label": "Ortalama FPS",
+            "direction": "higher",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "low_1pct_fps",
+            "label": "1% low FPS",
+            "direction": "higher",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "frame_avg_ms",
+            "label": "Ortalama frametime (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "frame_p50_ms",
+            "label": "Frametime P50 (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "p95_ms",
+            "label": "Frametime P95 (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "p99_ms",
+            "label": "Frametime P99 (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "max_ms",
+            "label": "Maks frametime (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "hitch_gt50",
+            "label": ">50 ms takılma sayısı",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "hitch_gt100",
+            "label": ">100 ms takılma sayısı",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "chunk_rebuild_count",
+            "label": "Chunk rebuild sayısı (bilgi)",
+            "direction": null,
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "chunk_rebuild_avg_ms",
+            "label": "Chunk rebuild ort. (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "chunk_rebuild_p50_ms",
+            "label": "Chunk rebuild P50 (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "chunk_rebuild_p95_ms",
+            "label": "Chunk rebuild P95 (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "chunk_rebuild_p99_ms",
+            "label": "Chunk rebuild P99 (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "chunk_rebuild_max_ms",
+            "label": "Chunk rebuild maks (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "chunk_loads",
+            "label": "Chunk load sayısı (bilgi)",
+            "direction": null,
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "gc_count_delta",
+            "label": "GC sayısı (oturum)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "gc_time_ms_delta",
+            "label": "GC toplam süresi (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "gc_pause_avg_ms",
+            "label": "GC ortalama pause (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "gc_per_min",
+            "label": "GC/dk",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "art_gc_pause_avg_ms",
+            "label": "ART GC ort. pause (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "art_gc_pause_max_ms",
+            "label": "ART GC maks pause (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "heap_used_kb",
+            "label": "Heap kullanılan (KB)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "heap_max_kb",
+            "label": "Heap maks (KB)",
+            "direction": null,
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "rss_kb",
+            "label": "RSS (KB)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "hwm_kb",
+            "label": "HWM (KB)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "battery_temp_c",
+            "label": "Pil sıcaklığı (°C)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          }
+        ],
+        "warnings": []
+      }
+    },
+    "long_exploration": {
+      "off": {
+        "scenario": "long_exploration",
+        "recording": "off",
+        "status": "NOT TESTED",
+        "reasons": [
+          "veri yok"
+        ],
+        "valid_rows": 0,
+        "invalid_rows": 0,
+        "runs_per_condition": {
+          "suite-off": 0,
+          "chunk-on": 0
+        },
+        "metrics": [
+          {
+            "metric": "avg_fps",
+            "label": "Ortalama FPS",
+            "direction": "higher",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "low_1pct_fps",
+            "label": "1% low FPS",
+            "direction": "higher",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "frame_avg_ms",
+            "label": "Ortalama frametime (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "frame_p50_ms",
+            "label": "Frametime P50 (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "p95_ms",
+            "label": "Frametime P95 (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "p99_ms",
+            "label": "Frametime P99 (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "max_ms",
+            "label": "Maks frametime (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "hitch_gt50",
+            "label": ">50 ms takılma sayısı",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "hitch_gt100",
+            "label": ">100 ms takılma sayısı",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "chunk_rebuild_count",
+            "label": "Chunk rebuild sayısı (bilgi)",
+            "direction": null,
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "chunk_rebuild_avg_ms",
+            "label": "Chunk rebuild ort. (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "chunk_rebuild_p50_ms",
+            "label": "Chunk rebuild P50 (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "chunk_rebuild_p95_ms",
+            "label": "Chunk rebuild P95 (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "chunk_rebuild_p99_ms",
+            "label": "Chunk rebuild P99 (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "chunk_rebuild_max_ms",
+            "label": "Chunk rebuild maks (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "chunk_loads",
+            "label": "Chunk load sayısı (bilgi)",
+            "direction": null,
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "gc_count_delta",
+            "label": "GC sayısı (oturum)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "gc_time_ms_delta",
+            "label": "GC toplam süresi (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "gc_pause_avg_ms",
+            "label": "GC ortalama pause (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "gc_per_min",
+            "label": "GC/dk",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "art_gc_pause_avg_ms",
+            "label": "ART GC ort. pause (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "art_gc_pause_max_ms",
+            "label": "ART GC maks pause (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "heap_used_kb",
+            "label": "Heap kullanılan (KB)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "heap_max_kb",
+            "label": "Heap maks (KB)",
+            "direction": null,
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "rss_kb",
+            "label": "RSS (KB)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "hwm_kb",
+            "label": "HWM (KB)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "battery_temp_c",
+            "label": "Pil sıcaklığı (°C)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          }
+        ],
+        "warnings": []
+      },
+      "on": {
+        "scenario": "long_exploration",
+        "recording": "on",
+        "status": "NOT TESTED",
+        "reasons": [
+          "veri yok"
+        ],
+        "valid_rows": 0,
+        "invalid_rows": 0,
+        "runs_per_condition": {
+          "suite-off": 0,
+          "chunk-on": 0
+        },
+        "metrics": [
+          {
+            "metric": "avg_fps",
+            "label": "Ortalama FPS",
+            "direction": "higher",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "low_1pct_fps",
+            "label": "1% low FPS",
+            "direction": "higher",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "frame_avg_ms",
+            "label": "Ortalama frametime (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "frame_p50_ms",
+            "label": "Frametime P50 (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "p95_ms",
+            "label": "Frametime P95 (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "p99_ms",
+            "label": "Frametime P99 (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "max_ms",
+            "label": "Maks frametime (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "hitch_gt50",
+            "label": ">50 ms takılma sayısı",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "hitch_gt100",
+            "label": ">100 ms takılma sayısı",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "chunk_rebuild_count",
+            "label": "Chunk rebuild sayısı (bilgi)",
+            "direction": null,
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "chunk_rebuild_avg_ms",
+            "label": "Chunk rebuild ort. (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "chunk_rebuild_p50_ms",
+            "label": "Chunk rebuild P50 (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "chunk_rebuild_p95_ms",
+            "label": "Chunk rebuild P95 (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "chunk_rebuild_p99_ms",
+            "label": "Chunk rebuild P99 (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "chunk_rebuild_max_ms",
+            "label": "Chunk rebuild maks (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "chunk_loads",
+            "label": "Chunk load sayısı (bilgi)",
+            "direction": null,
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "gc_count_delta",
+            "label": "GC sayısı (oturum)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "gc_time_ms_delta",
+            "label": "GC toplam süresi (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "gc_pause_avg_ms",
+            "label": "GC ortalama pause (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "gc_per_min",
+            "label": "GC/dk",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "art_gc_pause_avg_ms",
+            "label": "ART GC ort. pause (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "art_gc_pause_max_ms",
+            "label": "ART GC maks pause (ms)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "heap_used_kb",
+            "label": "Heap kullanılan (KB)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "heap_max_kb",
+            "label": "Heap maks (KB)",
+            "direction": null,
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "rss_kb",
+            "label": "RSS (KB)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "hwm_kb",
+            "label": "HWM (KB)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          },
+          {
+            "metric": "battery_temp_c",
+            "label": "Pil sıcaklığı (°C)",
+            "direction": "lower",
+            "status": "NOT TESTED",
+            "note": "veri yok",
+            "stats": {}
+          }
+        ],
+        "warnings": []
+      }
+    }
+  },
+  "warnings": [],
+  "file": "results/STAGE26_RAW_RESULTS.csv"
+}

@@ -1,0 +1,30 @@
+{
+  "stage": 20,
+  "profile_id": "mc1.21.11-particle-off",
+  "minecraft_version": "1.21.11",
+  "fabric_loader": "0.20.1",
+  "fabric_loader_min": "0.15.0",
+  "kind": "particle-off",
+  "suite_expected": true,
+  "particle_enabled": false,
+  "mods": [
+    {
+      "id": "fabric-api",
+      "version": "0.141.7+1.21.11",
+      "file": "fabric-api-0.141.7+1.21.11.jar",
+      "sha256": "63bcf20cf433fd6eade427be0303827b0b84c2bc48669a40037276c5e339c6be"
+    },
+    {
+      "id": "secco-suite",
+      "version": "0.1.0",
+      "file": "secco-suite-mc1.21.11-0.1.0.jar",
+      "sha256": "6b8f46553a1d83e824b951c75eaaf066214047a9e105de8c104336edccb84160"
+    }
+  ],
+  "datapack": {
+    "file": "secco_test-mc1.21.11.zip",
+    "sha256": "85b242ca763330985c0b17b814424db27b2281ce185cfc0049733fda0ace14bf"
+  },
+  "renderer_config_changed": false,
+  "vanilla_control": false
+}

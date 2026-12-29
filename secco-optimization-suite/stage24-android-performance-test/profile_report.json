@@ -1,0 +1,117 @@
+{
+  "stage": 24,
+  "scope": "on-disk Android 1.21.11 test profiles and Stage 24 test kit only",
+  "overall_status": "PASS",
+  "errors": [],
+  "profiles": [
+    {
+      "minecraft_version": "1.21.11",
+      "fabric_loader": "0.20.1",
+      "fabric_loader_min": "0.15.0",
+      "kind": "suite-off",
+      "suite_expected": true,
+      "chunk_enabled": false,
+      "chunk_enabled_file_value": "false",
+      "profile_dir": "profiles/mc1.21.11/suite-off",
+      "expected_mods": [
+        "fabric-api-0.141.7+1.21.11.jar",
+        "secco-suite-mc1.21.11-0.1.0.jar"
+      ],
+      "actual_mods": [
+        {
+          "file": "fabric-api-0.141.7+1.21.11.jar",
+          "sha256": "63bcf20cf433fd6eade427be0303827b0b84c2bc48669a40037276c5e339c6be",
+          "id": "fabric-api",
+          "version": "0.141.7+1.21.11",
+          "depends": {
+            "fabricloader": ">=0.17.3",
+            "java": ">=21",
+            "minecraft": ">=1.21.11- <1.21.12-"
+          }
+        },
+        {
+          "file": "secco-suite-mc1.21.11-0.1.0.jar",
+          "sha256": "d3f627a810598736eb803fd1d359a004230347b66125f397916202cd0362c2c2",
+          "id": "secco-suite",
+          "version": "0.1.0",
+          "depends": {
+            "fabricloader": ">=0.15.0",
+            "minecraft": "1.21.11",
+            "java": ">=21",
+            "fabric-api": "*"
+          }
+        }
+      ],
+      "config_sha256": "2708bae3f65ed92dc55b12608f33cc6866a3b28d883e1e92b07ac2a7986ee854",
+      "datapack_sha256": "411a4e1bde686ca747f941569d10d59bbcfc345066f0d3d940e685adb85f9b0d",
+      "status": "PASS",
+      "errors": []
+    },
+    {
+      "minecraft_version": "1.21.11",
+      "fabric_loader": "0.20.1",
+      "fabric_loader_min": "0.15.0",
+      "kind": "chunk-on",
+      "suite_expected": true,
+      "chunk_enabled": true,
+      "chunk_enabled_file_value": "true",
+      "profile_dir": "profiles/mc1.21.11/chunk-on",
+      "expected_mods": [
+        "fabric-api-0.141.7+1.21.11.jar",
+        "secco-suite-mc1.21.11-0.1.0.jar"
+      ],
+      "actual_mods": [
+        {
+          "file": "fabric-api-0.141.7+1.21.11.jar",
+          "sha256": "63bcf20cf433fd6eade427be0303827b0b84c2bc48669a40037276c5e339c6be",
+          "id": "fabric-api",
+          "version": "0.141.7+1.21.11",
+          "depends": {
+            "fabricloader": ">=0.17.3",
+            "java": ">=21",
+            "minecraft": ">=1.21.11- <1.21.12-"
+          }
+        },
+        {
+          "file": "secco-suite-mc1.21.11-0.1.0.jar",
+          "sha256": "d3f627a810598736eb803fd1d359a004230347b66125f397916202cd0362c2c2",
+          "id": "secco-suite",
+          "version": "0.1.0",
+          "depends": {
+            "fabricloader": ">=0.15.0",
+            "minecraft": "1.21.11",
+            "java": ">=21",
+            "fabric-api": "*"
+          }
+        }
+      ],
+      "config_sha256": "f9f3d43820e349f2e021d5253976eb0e9ba14cf9b0985fb153f817fc383f14c8",
+      "datapack_sha256": "411a4e1bde686ca747f941569d10d59bbcfc345066f0d3d940e685adb85f9b0d",
+      "status": "PASS",
+      "errors": []
+    }
+  ],
+  "world": {
+    "file": "world/Stage24Base.zip",
+    "sha256": "157348550acbb89653f091e730524edd60c97d3d008b38e5e0230bf60cde6ecf",
+    "seed": 24012026,
+    "allow_commands": true,
+    "datapack_inside": "411a4e1bde686ca747f941569d10d59bbcfc345066f0d3d940e685adb85f9b0d",
+    "status": "PASS"
+  },
+  "on_off_effective_diffs": {
+    "module.chunk.enabled": [
+      "false",
+      "true"
+    ]
+  },
+  "device_runtime_status": "NOT TESTED",
+  "performance_comparison_status": "NOT TESTED",
+  "notes": [
+    "Fabric Loader is provided by the launcher version profile; it is not a JAR in mods/.",
+    "Both profiles install only Fabric API and Secco Suite 1.21.11; all optimization modules except chunk are disabled in both.",
+    "The only effective config difference is module.chunk.enabled: false (suite-off) vs true (chunk-on).",
+    "Secco Renderer, Sedium and Sodium files and configs were not read, changed or copied.",
+    "Disk profile checks do not prove device launch or performance. Device results stay NOT TESTED until run on Android."
+  ]
+}

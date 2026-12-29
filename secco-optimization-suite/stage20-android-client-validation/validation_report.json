@@ -1,0 +1,46 @@
+{
+  "stage": 20,
+  "scope": "Minecraft 1.21.11 Android client runtime validation preparation",
+  "environment": {
+    "adb_available": false,
+    "android_device_connected": false,
+    "android_emulator_image_available": false,
+    "kvm_available": false,
+    "note": "No Android device, adb or emulator in this environment."
+  },
+  "results": {
+    "adapter_compile": "PASS",
+    "adapter_tests": {
+      "status": "PASS",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0
+    },
+    "client_mixin_config_static": "PASS",
+    "client_runtime_mixin_check_instrumentation_built": "PASS",
+    "on_disk_profiles": "PASS",
+    "datapack_12111_server_syntax": "PASS",
+    "datapack_server_scope_note": "Dedicated server only; not an Android client test.",
+    "log_verifier_self_test": "PASS",
+    "performance_analyzer_self_test": "PASS",
+    "android_client_mod_loading": "NOT TESTED",
+    "android_client_mixin_applied": "NOT TESTED",
+    "android_client_particle_on_off": "NOT TESTED",
+    "android_client_emitter_create_delete": "NOT TESTED",
+    "android_client_exception_reentrancy": "NOT TESTED",
+    "android_client_conflict_check": "NOT TESTED",
+    "android_client_log_capture": "NOT TESTED",
+    "performance_comparison": "NOT TESTED"
+  },
+  "server_log_is_not_client_test": true,
+  "reports": [
+    "CLIENT_MIXIN_REPORT.md",
+    "PROFILE_REPORT.md",
+    "PERFORMANCE_REPORT.md"
+  ],
+  "artifacts": {
+    "suite_jar_sha256": "6b8f46553a1d83e824b951c75eaaf066214047a9e105de8c104336edccb84160",
+    "fabric_api_jar_sha256": "63bcf20cf433fd6eade427be0303827b0b84c2bc48669a40037276c5e339c6be",
+    "datapack_sha256": "85b242ca763330985c0b17b814424db27b2281ce185cfc0049733fda0ace14bf"
+  }
+}

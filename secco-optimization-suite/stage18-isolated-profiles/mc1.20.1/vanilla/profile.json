@@ -1,0 +1,17 @@
+{
+  "stage": 18,
+  "profile_id": "mc1.20.1-vanilla",
+  "minecraft_version": "1.20.1",
+  "fabric_loader": "0.20.1",
+  "fabric_loader_min": "0.15.0",
+  "kind": "vanilla",
+  "suite_expected": false,
+  "particle_enabled": null,
+  "mods": [],
+  "datapack": {
+    "file": "secco_test-mc1.20.1.zip",
+    "sha256": "5a9598584c44bb73514926a8b674a11e8931d38afa3face6611abbcbe8293fe1"
+  },
+  "renderer_config_changed": false,
+  "vanilla_control": true
+}
